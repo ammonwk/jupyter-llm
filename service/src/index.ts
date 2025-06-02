@@ -22,7 +22,7 @@ import analyticsRoutes from './routes/analytics';
 import { seedTemplates } from './scripts/seedTemplates';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8007;
 
 // Middleware
 app.use(compression());
@@ -33,7 +33,7 @@ app.use(helmet({
 
 // CORS configuration
 app.use(cors({
-  origin: process.env.FRONTEND_URL || ['http://localhost:5173', 'http://localhost:3000'],
+  origin: process.env.FRONTEND_URL || ['http://localhost:5173', 'http://localhost:8007'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Cache-Control'],
@@ -51,7 +51,7 @@ const limiter = rateLimit({
 app.use('/api', limiter);
 
 // Static files - serving the frontend build
-const staticFilesPath = path.join(__dirname, '../../dist');
+const staticFilesPath = path.join(__dirname, 'public');
 app.use(express.static(staticFilesPath));
 
 // API routes
@@ -72,6 +72,7 @@ app.get('/api/health', (req, res) => {
 
 // Handle all other requests by serving the frontend's index.html
 app.get('*', (req, res) => {
+  console.log(`Serving frontend for request: ${req.originalUrl}`);
   const indexPath = path.join(staticFilesPath, 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) {

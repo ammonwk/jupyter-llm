@@ -26,7 +26,7 @@ interface User {
   createdAt: number;
 }
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8007/api';
 
 class AuthService {
   private token: string | null = null;

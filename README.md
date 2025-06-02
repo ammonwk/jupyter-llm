@@ -50,7 +50,7 @@ cd service && npm install && cd ..
 # In service/.env
 MONGODB_URI=mongodb://localhost:27017/jupyter-llm
 OPENROUTER_API_KEY=your-api-key-here
-PORT=3000
+PORT=8007
 FRONTEND_URL=http://localhost:5173
 ```
 
