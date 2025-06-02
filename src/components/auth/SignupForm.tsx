@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
+import { ButtonLoading } from '../ui/LoadingStates';
 
 export function SignupForm() {
   const [username, setUsername] = useState('');
@@ -121,7 +122,9 @@ export function SignupForm() {
           disabled={isLoading}
           className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:pointer-events-none"
         >
-          {isLoading ? 'Creating account...' : 'Sign Up'}
+          <ButtonLoading isLoading={isLoading}>
+            {isLoading ? 'Creating account...' : 'Sign Up'}
+          </ButtonLoading>
         </button>
 
         <p className="text-center text-sm text-gray-600">

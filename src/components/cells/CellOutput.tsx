@@ -1,15 +1,26 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { CellOutput as CellOutputType } from '../../types/notebook';
 import { cn } from '../../utils/cn';
+import { Button } from '../ui/Button';
+import { useNotebookStore } from '../../stores/notebookStore';
 
 interface CellOutputProps {
   outputs: CellOutputType[];
+  cellId?: string;
 }
 
-export const CellOutput: React.FC<CellOutputProps> = ({ outputs }) => {
+export const CellOutput: React.FC<CellOutputProps> = ({ outputs, cellId }) => {
+  const { executeCell } = useNotebookStore();
+  
   if (outputs.length === 0) return null;
+
+  const handleRetry = () => {
+    if (cellId) {
+      executeCell(cellId);
+    }
+  };
 
   return (
     <div className="mt-2 space-y-2">
@@ -41,8 +52,21 @@ export const CellOutput: React.FC<CellOutputProps> = ({ outputs }) => {
           )}
           
           {output.timestamp && (
-            <div className="mt-2 text-xs text-gray-500">
-              {new Date(output.timestamp).toLocaleTimeString()}
+            <div className="mt-2 flex items-center justify-between">
+              <div className="text-xs text-gray-500">
+                {new Date(output.timestamp).toLocaleTimeString()}
+              </div>
+              {output.type === 'error' && cellId && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleRetry}
+                  className="gap-1 text-xs"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Retry
+                </Button>
+              )}
             </div>
           )}
         </div>

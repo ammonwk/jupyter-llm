@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
 import { v4 as uuidv4 } from 'uuid';
 import type { Cell, CellType, Variable } from '../types/notebook';
+import { ErrorHandler, handleAutoSaveError } from '../utils/errorHandling';
 
 interface NotebookStore {
   notebookId: string | null;
@@ -20,6 +21,7 @@ interface NotebookStore {
   addCell: (type: CellType, position?: number) => void;
   updateCell: (id: string, updates: Partial<Cell>) => void;
   deleteCell: (id: string) => void;
+  duplicateCell: (id: string) => void;
   moveCell: (fromIndex: number, toIndex: number) => void;
   executeCell: (id: string) => Promise<void>;
   executeCells: (ids: string[]) => Promise<void>;
@@ -27,9 +29,19 @@ interface NotebookStore {
   clearOutputs: (id: string) => void;
   updateVariable: (name: string, value: unknown, cellId: string) => void;
   getVariable: (name: string) => unknown;
+  convertCellType: (id: string, newType: CellType) => void;
+  
+  // Folding actions
+  toggleCellFold: (id: string) => void;
+  foldCell: (id: string) => void;
+  unfoldCell: (id: string) => void;
+  foldAllCells: () => void;
+  unfoldAllCells: () => void;
+  foldCellsByType: (type: CellType) => void;
+  foldCompletedCells: () => void;
   
   // Persistence actions
-  saveNotebook: () => Promise<void>;
+  saveNotebook: (isAutoSave?: boolean) => Promise<void>;
   loadNotebook: (id: string) => Promise<void>;
   createNewNotebook: (name?: string) => void;
   updateNotebookMeta: (updates: { name?: string; description?: string; isPublic?: boolean }) => void;
@@ -153,6 +165,48 @@ export const useNotebookStore = create<NotebookStore>()(
               activeCell: state.activeCell === id ? null : state.activeCell,
               isDirty: true
             };
+          });
+        },
+        
+        duplicateCell: (id) => {
+          set((state) => {
+            const originalCell = state.cells.find((cell) => cell.id === id);
+            if (!originalCell) return state;
+            
+            const currentTime = Date.now();
+            const duplicatedCell: Cell = {
+              ...originalCell,
+              id: uuidv4(),
+              outputs: [], // Clear outputs for the duplicate
+              executionState: 'idle', // Reset execution state
+              executionCount: null, // Clear execution count
+              createdAt: currentTime,
+              updatedAt: currentTime,
+              folded: false, // Ensure duplicate is unfolded
+              position: originalCell.position + 1 // Position after original
+            };
+            
+            const cells = [...state.cells];
+            const insertIndex = cells.findIndex(cell => cell.id === id) + 1;
+            
+            // Insert the duplicated cell
+            cells.splice(insertIndex, 0, duplicatedCell);
+            
+            // Update positions for cells after insertion
+            cells.forEach((cell, idx) => {
+              cell.position = idx;
+            });
+            
+            return { 
+              cells, 
+              activeCell: duplicatedCell.id, // Activate the duplicated cell
+              isDirty: true 
+            };
+          });
+
+          // Show success notification
+          import('react-hot-toast').then((toast) => {
+            toast.default.success('Cell duplicated successfully!');
           });
         },
         
@@ -351,6 +405,13 @@ export const useNotebookStore = create<NotebookStore>()(
         },
         
         setActiveCell: (id) => {
+          // Auto-unfold when cell becomes active
+          if (id) {
+            const cell = get().cells.find((c) => c.id === id);
+            if (cell?.folded) {
+              get().updateCell(id, { folded: false });
+            }
+          }
           set({ activeCell: id });
         },
         
@@ -378,8 +439,84 @@ export const useNotebookStore = create<NotebookStore>()(
           return variable?.value;
         },
 
+        convertCellType: (id, newType) => {
+          const cell = get().cells.find((c) => c.id === id);
+          if (!cell || cell.type === newType) return;
+
+          const updates: Partial<Cell> = {
+            type: newType,
+            updatedAt: Date.now(),
+          };
+
+          // Clear outputs and execution state when converting away from code/prompt cells
+          if (cell.type === 'code' || cell.type === 'prompt') {
+            updates.outputs = [];
+            updates.executionState = 'idle';
+            updates.executionCount = null;
+          }
+
+          // Handle content transformation if needed
+          if (cell.type === 'markdown' && newType !== 'markdown') {
+            // When converting from markdown, ensure content is suitable for prompt/code
+            // Keep content as-is but user might need to adjust
+          } else if (newType === 'markdown' && cell.type !== 'markdown') {
+            // When converting to markdown, content should work as-is
+            // Markdown can display any text content
+          }
+
+          get().updateCell(id, updates);
+        },
+
+        // Folding methods
+        toggleCellFold: (id) => {
+          const cell = get().cells.find((c) => c.id === id);
+          if (cell) {
+            get().updateCell(id, { folded: !cell.folded });
+          }
+        },
+
+        foldCell: (id) => {
+          get().updateCell(id, { folded: true });
+        },
+
+        unfoldCell: (id) => {
+          get().updateCell(id, { folded: false });
+        },
+
+        foldAllCells: () => {
+          set((state) => ({
+            cells: state.cells.map((cell) => ({ ...cell, folded: true })),
+            isDirty: true
+          }));
+        },
+
+        unfoldAllCells: () => {
+          set((state) => ({
+            cells: state.cells.map((cell) => ({ ...cell, folded: false })),
+            isDirty: true
+          }));
+        },
+
+        foldCellsByType: (type) => {
+          set((state) => ({
+            cells: state.cells.map((cell) => 
+              cell.type === type ? { ...cell, folded: true } : cell
+            ),
+            isDirty: true
+          }));
+        },
+
+        foldCompletedCells: () => {
+          set((state) => ({
+            cells: state.cells.map((cell) => 
+              cell.executionState === 'completed' ? { ...cell, folded: true } : cell
+            ),
+            isDirty: true
+          }));
+        },
+
         // Persistence methods
-        saveNotebook: async () => {
+        saveNotebook: async (isAutoSave = false) => {
           const state = get();
           if (state.isSaving) return;
 
@@ -406,16 +543,22 @@ export const useNotebookStore = create<NotebookStore>()(
               isSaving: false
             });
 
-            // Show success notification
-            const toast = await import('react-hot-toast');
-            toast.default.success('Notebook saved successfully!');
+            // Show success notification (only for manual saves)
+            if (!isAutoSave) {
+              const toast = await import('react-hot-toast');
+              toast.default.success('Notebook saved successfully!');
+            }
 
           } catch (error) {
-            console.error('Failed to save notebook:', error);
             set({ isSaving: false });
             
-            const toast = await import('react-hot-toast');
-            toast.default.error('Failed to save notebook');
+            if (isAutoSave) {
+              // Use network-aware auto-save error handling
+              handleAutoSaveError(error);
+            } else {
+              // Use regular error handling for manual saves
+              ErrorHandler.handleApiError(error, 'save notebook');
+            }
           }
         },
 
@@ -440,9 +583,7 @@ export const useNotebookStore = create<NotebookStore>()(
             toast.default.success('Notebook loaded successfully!');
 
           } catch (error) {
-            console.error('Failed to load notebook:', error);
-            const toast = await import('react-hot-toast');
-            toast.default.error('Failed to load notebook');
+            ErrorHandler.handleApiError(error, 'load notebook');
           }
         },
 

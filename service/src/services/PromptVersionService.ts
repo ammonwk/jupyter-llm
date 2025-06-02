@@ -9,7 +9,10 @@ export class PromptVersionService {
   private abTestResultsCollection: Collection<ABTestResult>;
 
   constructor() {
-    const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/jupyter-llm';
+    const mongoUri = process.env.MONGODB_URI;
+    if (!mongoUri) {
+      throw new Error('MONGODB_URI environment variable is not set');
+    }
     const client = new MongoClient(mongoUri);
     this.db = client.db();
     this.promptVersionsCollection = this.db.collection<PromptVersion>('promptVersions');

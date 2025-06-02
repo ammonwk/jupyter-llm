@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { cn } from '../../utils/cn';
 import { CellToolbar } from './CellToolbar';
 import { CellEditor } from './CellEditor';
+import { MonacoCellEditor } from './MonacoCellEditor';
 import { CellOutput } from './CellOutput';
 import { ABTestPanel } from './ABTestPanel';
 import { useNotebookStore } from '../../stores/notebookStore';
 import type { Cell } from '../../types/notebook';
-import { Loader2 } from 'lucide-react';
+import { formatExecutionTime } from '../../utils/formatTime';
+import { Loader2, Clock } from 'lucide-react';
 
 interface NotebookCellProps {
   cell: Cell;
@@ -53,10 +55,74 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({ cell, cellIndex }) =
     }
   };
 
+  const getContentPreview = (content: string, maxLength: number = 60) => {
+    if (!content.trim()) return 'Empty cell';
+    const cleanContent = content.replace(/\n/g, ' ').trim();
+    return cleanContent.length > maxLength 
+      ? cleanContent.substring(0, maxLength) + '...' 
+      : cleanContent;
+  };
+
+  // Render folded cell
+  if (cell.folded) {
+    return (
+      <div
+        className={cn(
+          'group relative border-l-4 transition-all duration-300 mb-2',
+          'hover:shadow-sm cursor-pointer',
+          getStatusColor(),
+          'opacity-75 hover:opacity-100'
+        )}
+        onClick={handleFocus}
+        data-cell-type={cell.type}
+      >
+        <div className="bg-gray-50 rounded-r-lg overflow-hidden">
+          <div className="flex items-center gap-2 px-4 py-2">
+            <div className="flex items-center gap-2 min-w-[60px]">
+              {cell.executionState === 'running' ? (
+                <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+              ) : (
+                <span className="text-sm text-gray-500 font-mono">
+                  [{cell.executionCount ?? ' '}]
+                </span>
+              )}
+            </div>
+            
+            <div className="flex items-center gap-2 text-gray-500 text-sm">
+              <span className="font-medium uppercase">
+                {cell.type === 'code' ? 'Python' : cell.type}
+              </span>
+              <span className="text-gray-400">•</span>
+              <span className="text-gray-600 italic">
+                {getContentPreview(cell.content)}
+              </span>
+            </div>
+            
+            <div className="flex-1" />
+            
+            {cell.executionTime && cell.executionState === 'completed' && (
+              <div className="flex items-center gap-1 text-xs text-gray-500">
+                <Clock className="h-3 w-3" />
+                <span>{formatExecutionTime(cell.executionTime)}</span>
+              </div>
+            )}
+            
+            <CellToolbar 
+              cell={cell} 
+              cellIndex={cellIndex} 
+              onToggleABTest={() => setShowABTest(!showABTest)}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Render unfolded cell
   return (
     <div
       className={cn(
-        'group relative border-l-4 transition-all duration-200 mb-2',
+        'group relative border-l-4 transition-all duration-300 mb-2',
         'hover:shadow-sm',
         getStatusColor(),
         isActive && 'shadow-md ring-2 ring-blue-500/20'
@@ -76,6 +142,13 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({ cell, cellIndex }) =
             )}
           </div>
           
+          {cell.executionTime && cell.executionState === 'completed' && (
+            <div className="flex items-center gap-1 text-xs text-gray-500">
+              <Clock className="h-3 w-3" />
+              <span>{formatExecutionTime(cell.executionTime)}</span>
+            </div>
+          )}
+          
           <CellToolbar 
             cell={cell} 
             cellIndex={cellIndex} 
@@ -84,16 +157,25 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({ cell, cellIndex }) =
         </div>
         
         <div className="relative">
-          <CellEditor
-            cell={cell}
-            isActive={isActive}
-            onChange={handleContentChange}
-            onFocus={handleFocus}
-          />
+          {cell.type === 'code' ? (
+            <MonacoCellEditor
+              cell={cell}
+              isActive={isActive}
+              onChange={handleContentChange}
+              onFocus={handleFocus}
+            />
+          ) : (
+            <CellEditor
+              cell={cell}
+              isActive={isActive}
+              onChange={handleContentChange}
+              onFocus={handleFocus}
+            />
+          )}
           
           {cell.outputs.length > 0 && (
             <div className="px-4 pb-4">
-              <CellOutput outputs={cell.outputs} />
+              <CellOutput outputs={cell.outputs} cellId={cell.id} />
             </div>
           )}
         </div>

@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ApiService } from '../services/api';
 import { useNotebookStore } from '../stores/notebookStore';
 import { NotebookView } from './NotebookView';
-import { Loader2 } from 'lucide-react';
+import { FullPageLoading } from '../components/ui/LoadingStates';
+import { ErrorHandler } from '../utils/errorHandling';
 import toast from 'react-hot-toast';
 
 export function SharedNotebookView() {
@@ -31,8 +32,7 @@ export function SharedNotebookView() {
       
       toast.success('Viewing shared notebook in read-only mode');
     } catch (error) {
-      console.error('Failed to load shared notebook:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to load shared notebook');
+      ErrorHandler.handleApiError(error, 'load shared notebook');
       navigate('/');
     } finally {
       setLoading(false);
@@ -40,14 +40,7 @@ export function SharedNotebookView() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto" />
-          <p className="mt-4 text-gray-600">Loading shared notebook...</p>
-        </div>
-      </div>
-    );
+    return <FullPageLoading message="Loading shared notebook..." />;
   }
 
   return <NotebookView />;

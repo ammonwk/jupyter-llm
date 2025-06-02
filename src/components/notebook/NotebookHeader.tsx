@@ -1,18 +1,27 @@
 import React, { useState } from 'react';
-import { Play, Save, Download, Settings, Share, User, LogOut, LogIn } from 'lucide-react';
+import { Play, Save, Download, Settings, Share, User, LogOut, LogIn, FolderOpen, Minimize2, Maximize2, ChevronDown } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { HealthStatus } from '../ui/HealthStatus';
 import { PythonStatus } from '../ui/PythonStatus';
-import { ShareDialog } from './ShareDialog';
+import { EnhancedShareDialog } from './EnhancedShareDialog';
 import { ExportDialog } from './ExportDialog';
+import { MobileMenu } from '../layout/MobileMenu';
+import { Logo } from '../ui/Logo';
 import { useNotebookStore } from '../../stores/notebookStore';
 import { useAuthStore } from '../../stores/authStore';
 import { ApiService } from '../../services/api';
+import { SaveIndicator } from '../ui/LoadingStates';
 import toast from 'react-hot-toast';
 
-export const NotebookHeader: React.FC = () => {
+interface NotebookHeaderProps {
+  onToggleSidebar?: () => void;
+}
+
+export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar }) => {
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -26,7 +35,11 @@ export const NotebookHeader: React.FC = () => {
     saveNotebook, 
     isDirty, 
     isSaving, 
-    lastSaved 
+    lastSaved,
+    foldAllCells,
+    unfoldAllCells,
+    foldCellsByType,
+    foldCompletedCells
   } = useNotebookStore();
   
   const { user, isAuthenticated, logout } = useAuthStore();
@@ -73,100 +86,219 @@ export const NotebookHeader: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border-b border-gray-200 px-6 py-4">
+    <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 md:px-6 py-4 transition-colors">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <h1 className="text-xl font-semibold text-gray-900">
-            {notebookName}
-          </h1>
-          <span className="text-sm text-gray-500">
-            {cells.length} cells
-          </span>
-          {isSaving && (
-            <span className="text-sm text-blue-600 font-medium">
-              Saving...
-            </span>
-          )}
-          {isDirty && !isSaving && (
-            <span className="text-sm text-orange-600 font-medium">
-              Auto-save pending
-            </span>
-          )}
-          {lastSaved && !isDirty && !isSaving && (
-            <span className="text-sm text-green-600">
-              Saved {new Date(lastSaved).toLocaleTimeString()}
-            </span>
-          )}
-          <HealthStatus />
-          <PythonStatus />
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <Button
-            variant="primary"
-            onClick={handleRunAll}
-            className="gap-2"
-            disabled={cells.length === 0}
-          >
-            <Play className="h-4 w-4" />
-            Run All
-          </Button>
+        {/* Left side - Mobile logo + notebook info */}
+        <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
+          <div className="md:hidden">
+            <Logo size="sm" showText={false} />
+          </div>
           
-          <IconButton 
-            title="Save notebook"
-            onClick={handleSave}
-            disabled={isSaving || !isDirty}
-          >
-            <Save className="h-4 w-4" />
-          </IconButton>
-
-          <IconButton 
-            title="Share notebook"
-            onClick={() => setShowShareDialog(true)}
-            disabled={!notebookId}
-          >
-            <Share className="h-4 w-4" />
-          </IconButton>
-          
-          <IconButton 
-            title="Export notebook"
-            onClick={() => setShowExportDialog(true)}
-            disabled={!notebookId || isExporting}
-          >
-            <Download className="h-4 w-4" />
-          </IconButton>
-          
-          <IconButton title="Settings">
-            <Settings className="h-4 w-4" />
-          </IconButton>
-          
-          <div className="ml-4 pl-4 border-l border-gray-200 flex items-center gap-2">
-            {isAuthenticated && user ? (
-              <>
-                <div className="flex items-center gap-2 text-sm text-gray-700">
-                  <User className="h-4 w-4" />
-                  <span>{user.username}</span>
-                </div>
-                <IconButton 
-                  title="Logout"
-                  onClick={handleLogout}
-                  variant="ghost"
-                >
-                  <LogOut className="h-4 w-4" />
-                </IconButton>
-              </>
-            ) : (
-              <Link to="/login">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <LogIn className="h-4 w-4" />
-                  Login
-                </Button>
-              </Link>
-            )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 md:gap-4">
+              <h1 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+                {notebookName}
+              </h1>
+              <span className="hidden sm:inline text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                {cells.length} cells
+              </span>
+            </div>
+            
+            {/* Status indicators - stacked on mobile */}
+            <div className="flex flex-wrap items-center gap-2 mt-1 md:mt-0">
+              {isSaving && (
+                <span className="text-xs md:text-sm text-blue-600 font-medium">
+                  Saving...
+                </span>
+              )}
+              {isDirty && !isSaving && (
+                <span className="text-xs md:text-sm text-orange-600 font-medium">
+                  Auto-save pending
+                </span>
+              )}
+              {lastSaved && !isDirty && !isSaving && (
+                <span className="text-xs md:text-sm text-green-600">
+                  Saved {new Date(lastSaved).toLocaleTimeString()}
+                </span>
+              )}
+              <div className="hidden md:flex items-center gap-2">
+                <HealthStatus />
+                <PythonStatus />
+              </div>
+            </div>
           </div>
         </div>
+        
+        {/* Right side - Desktop actions + Mobile menu */}
+        <div className="flex items-center gap-2">
+          {/* Desktop actions */}
+          <div className="hidden md:flex items-center gap-2">
+            <Button
+              variant="primary"
+              onClick={handleRunAll}
+              className="gap-2"
+              disabled={cells.length === 0}
+            >
+              <Play className="h-4 w-4" />
+              Run All
+            </Button>
+            
+            {/* Fold Controls Dropdown */}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <Button
+                  variant="secondary"
+                  className="gap-2"
+                  disabled={cells.length === 0}
+                  title="Fold options"
+                >
+                  <Minimize2 className="h-4 w-4" />
+                  Fold
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+              </DropdownMenu.Trigger>
+              
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  className="min-w-[180px] bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 p-1 z-50"
+                  sideOffset={5}
+                >
+                  <DropdownMenu.Item
+                    className="text-sm px-3 py-2 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-200 rounded flex items-center gap-2"
+                    onClick={foldAllCells}
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                    Fold All Cells
+                  </DropdownMenu.Item>
+                  
+                  <DropdownMenu.Item
+                    className="text-sm px-3 py-2 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-200 rounded flex items-center gap-2"
+                    onClick={unfoldAllCells}
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                    Unfold All Cells
+                  </DropdownMenu.Item>
+                  
+                  <DropdownMenu.Separator className="h-px bg-gray-200 dark:bg-gray-600 my-1" />
+                  
+                  <DropdownMenu.Item
+                    className="text-sm px-3 py-2 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-200 rounded flex items-center gap-2"
+                    onClick={() => foldCellsByType('markdown')}
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                    Fold Markdown Cells
+                  </DropdownMenu.Item>
+                  
+                  <DropdownMenu.Item
+                    className="text-sm px-3 py-2 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-200 rounded flex items-center gap-2"
+                    onClick={() => foldCellsByType('prompt')}
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                    Fold Prompt Cells
+                  </DropdownMenu.Item>
+                  
+                  <DropdownMenu.Item
+                    className="text-sm px-3 py-2 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-200 rounded flex items-center gap-2"
+                    onClick={() => foldCellsByType('code')}
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                    Fold Code Cells
+                  </DropdownMenu.Item>
+                  
+                  <DropdownMenu.Separator className="h-px bg-gray-200 dark:bg-gray-600 my-1" />
+                  
+                  <DropdownMenu.Item
+                    className="text-sm px-3 py-2 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-200 rounded flex items-center gap-2"
+                    onClick={foldCompletedCells}
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                    Fold Completed Cells
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+            
+            <div className="flex items-center gap-2">
+              <IconButton 
+                title="Save notebook"
+                onClick={handleSave}
+                disabled={isSaving || !isDirty}
+              >
+                <Save className="h-4 w-4" />
+              </IconButton>
+              <SaveIndicator 
+                isSaving={isSaving} 
+                lastSaved={lastSaved}
+                className="hidden lg:flex"
+              />
+            </div>
 
-        <ShareDialog 
+            <IconButton 
+              title="Share notebook"
+              onClick={() => setShowShareDialog(true)}
+              disabled={!notebookId}
+            >
+              <Share className="h-4 w-4" />
+            </IconButton>
+            
+            <IconButton 
+              title="Export notebook"
+              onClick={() => setShowExportDialog(true)}
+              disabled={!notebookId || isExporting}
+            >
+              <Download className="h-4 w-4" />
+            </IconButton>
+
+            <IconButton 
+              title="Browse notebooks"
+              onClick={() => navigate('/notebooks')}
+            >
+              <FolderOpen className="h-4 w-4" />
+            </IconButton>
+            
+            <ThemeToggle />
+            
+            <IconButton title="Settings">
+              <Settings className="h-4 w-4" />
+            </IconButton>
+            
+            <div className="ml-4 pl-4 border-l border-gray-200 dark:border-gray-700 flex items-center gap-2">
+              {isAuthenticated && user ? (
+                <>
+                  <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <User className="h-4 w-4" />
+                    <span>{user.username}</span>
+                  </div>
+                  <IconButton 
+                    title="Logout"
+                    onClick={handleLogout}
+                    variant="ghost"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </IconButton>
+                </>
+              ) : (
+                <Link to="/login">
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <LogIn className="h-4 w-4" />
+                    Login
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile menu */}
+          <MobileMenu
+            onRunAll={handleRunAll}
+            onSave={handleSave}
+            onShare={() => setShowShareDialog(true)}
+            onExport={() => setShowExportDialog(true)}
+            onToggleSidebar={onToggleSidebar}
+          />
+        </div>
+
+        <EnhancedShareDialog 
           isOpen={showShareDialog}
           onClose={() => setShowShareDialog(false)}
         />

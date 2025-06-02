@@ -13,7 +13,10 @@ export class TemplateService {
 
   private async connect(): Promise<void> {
     try {
-      const mongoUrl = process.env.MONGODB_URI || 'mongodb://localhost:27017/jupyter-llm';
+      const mongoUrl = process.env.MONGODB_URI;
+      if (!mongoUrl) {
+        throw new Error('MONGODB_URI environment variable is not set');
+      }
       this.client = new MongoClient(mongoUrl);
       await this.client.connect();
       

@@ -16,7 +16,7 @@ export const useAutoSave = (delay: number = 3000) => {
     // 2. We have a notebook ID (not a new unsaved notebook)
     if (isDirty && notebookId) {
       timeoutRef.current = setTimeout(() => {
-        saveNotebook();
+        saveNotebook(true); // Pass true to indicate auto-save
       }, delay);
     }
 

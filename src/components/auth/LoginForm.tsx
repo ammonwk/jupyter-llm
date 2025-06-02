@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
+import { ButtonLoading } from '../ui/LoadingStates';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
@@ -71,7 +72,9 @@ export function LoginForm() {
           disabled={isLoading}
           className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:pointer-events-none"
         >
-          {isLoading ? 'Logging in...' : 'Login'}
+          <ButtonLoading isLoading={isLoading}>
+            {isLoading ? 'Logging in...' : 'Login'}
+          </ButtonLoading>
         </button>
 
         <p className="text-center text-sm text-gray-600">

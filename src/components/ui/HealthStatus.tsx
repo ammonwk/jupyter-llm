@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi, WifiOff, AlertCircle } from 'lucide-react';
 import { ApiService } from '../../services/api';
+import { ErrorHandler } from '../../utils/errorHandling';
 
 export const HealthStatus: React.FC = () => {
   const [status, setStatus] = useState<{
@@ -16,12 +17,18 @@ export const HealthStatus: React.FC = () => {
   const checkHealth = async () => {
     try {
       const health = await ApiService.checkHealth();
+      
+      // Map backend response to our status format
+      const backendStatus = 'connected'; // If we got a response, backend is connected
+      const openrouterStatus = health.openrouter === 'connected' || health.openrouter === 'healthy' ? 'connected' : 'disconnected';
+      
       setStatus({
-        backend: 'connected',
-        openrouter: health.openrouter === 'connected' ? 'connected' : 'disconnected',
+        backend: backendStatus,
+        openrouter: openrouterStatus,
         lastCheck: new Date(),
       });
     } catch (error) {
+      ErrorHandler.handleSilent(error, 'health-check');
       setStatus({
         backend: 'disconnected',
         openrouter: 'disconnected',

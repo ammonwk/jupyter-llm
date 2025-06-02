@@ -1,7 +1,7 @@
 {
   "name": "service",
   "version": "1.0.0",
-  "description": "Backend service for jupyter-llm",
+  "description": "Backend service for Satellyte AI Workflow Platform",
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",

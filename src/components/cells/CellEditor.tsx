@@ -1,8 +1,11 @@
 import React, { useRef, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import type { Cell } from '../../types/notebook';
 import { VariablePicker } from './VariablePicker';
+import { MarkdownToolbar } from './MarkdownToolbar';
+import { IconButton } from '../ui/IconButton';
 
 interface CellEditorProps {
   cell: Cell;
@@ -24,6 +27,7 @@ export const CellEditor: React.FC<CellEditorProps> = ({
   const [variablePickerPosition, setVariablePickerPosition] = useState({ top: 0, left: 0 });
   const [variableSearchQuery, setVariableSearchQuery] = useState('');
   const [triggerPosition, setTriggerPosition] = useState<number | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     if (isActive && textareaRef.current) {
@@ -156,6 +160,82 @@ export const CellEditor: React.FC<CellEditorProps> = ({
     }
   };
 
+  const handleMarkdownAction = (action: string) => {
+    if (!textareaRef.current) return;
+    
+    const textarea = textareaRef.current;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const text = textarea.value;
+    const selectedText = text.substring(start, end);
+    
+    let newText = '';
+    let cursorOffset = 0;
+    
+    switch (action) {
+      case 'bold':
+        newText = `**${selectedText || 'bold text'}**`;
+        cursorOffset = selectedText ? newText.length : 2;
+        break;
+      case 'italic':
+        newText = `*${selectedText || 'italic text'}*`;
+        cursorOffset = selectedText ? newText.length : 1;
+        break;
+      case 'heading1':
+        newText = `# ${selectedText || 'Heading 1'}`;
+        cursorOffset = 2;
+        break;
+      case 'heading2':
+        newText = `## ${selectedText || 'Heading 2'}`;
+        cursorOffset = 3;
+        break;
+      case 'bullet-list':
+        newText = `- ${selectedText || 'List item'}`;
+        cursorOffset = 2;
+        break;
+      case 'ordered-list':
+        newText = `1. ${selectedText || 'List item'}`;
+        cursorOffset = 3;
+        break;
+      case 'checkbox':
+        newText = `- [ ] ${selectedText || 'Task'}`;
+        cursorOffset = 6;
+        break;
+      case 'quote':
+        newText = `> ${selectedText || 'Quote'}`;
+        cursorOffset = 2;
+        break;
+      case 'code':
+        if (selectedText.includes('\n')) {
+          newText = `\`\`\`\n${selectedText}\n\`\`\``;
+          cursorOffset = 4;
+        } else {
+          newText = `\`${selectedText || 'code'}\``;
+          cursorOffset = selectedText ? newText.length : 1;
+        }
+        break;
+      case 'link':
+        newText = `[${selectedText || 'link text'}](url)`;
+        cursorOffset = selectedText ? newText.length - 5 : 1;
+        break;
+      case 'table':
+        newText = `| Header 1 | Header 2 |\n|----------|----------|\n| Cell 1   | Cell 2   |`;
+        cursorOffset = 2;
+        break;
+      default:
+        return;
+    }
+    
+    const newContent = text.substring(0, start) + newText + text.substring(end);
+    onChange(newContent);
+    
+    // Set cursor position
+    setTimeout(() => {
+      textarea.focus();
+      textarea.selectionStart = textarea.selectionEnd = start + cursorOffset;
+    }, 0);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     // Let the variable picker handle navigation keys when open
     if (showVariablePicker && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) {
@@ -235,6 +315,30 @@ export const CellEditor: React.FC<CellEditorProps> = ({
 
   return (
     <div className="relative" ref={containerRef}>
+      {cell.type === 'markdown' && isActive && (
+        <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-2 py-1">
+          <MarkdownToolbar onAction={handleMarkdownAction} />
+          <IconButton
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowPreview(!showPreview)}
+            title={showPreview ? "Edit" : "Preview"}
+          >
+            {showPreview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </IconButton>
+        </div>
+      )}
+      
+      {cell.type === 'markdown' && showPreview && isActive ? (
+        <div 
+          className="px-4 py-3 min-h-[100px] cursor-text"
+          onClick={() => setShowPreview(false)}
+        >
+          <div className="prose prose-sm max-w-none">
+            <ReactMarkdown>{cell.content || '*Empty markdown - click to edit*'}</ReactMarkdown>
+          </div>
+        </div>
+      ) : (
       <textarea
         ref={textareaRef}
         value={cell.content}
@@ -268,6 +372,7 @@ export const CellEditor: React.FC<CellEditorProps> = ({
           fontFamily: cell.type === 'markdown' ? 'inherit' : 'monospace',
         }}
       />
+      )}
       
       {cell.type === 'prompt' && (
         <div className="absolute bottom-2 right-4 text-xs text-gray-400">

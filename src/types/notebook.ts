@@ -14,10 +14,12 @@ export interface Cell {
   outputs: CellOutput[];
   executionState: ExecutionState;
   executionCount: number | null;
+  executionTime?: number; // in milliseconds
   metadata: Record<string, unknown>;
   position: number;
   createdAt: number;
   updatedAt: number;
+  folded?: boolean; // Whether the cell is folded/collapsed
 }
 
 export interface Notebook {

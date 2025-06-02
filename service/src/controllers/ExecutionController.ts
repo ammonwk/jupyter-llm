@@ -135,26 +135,39 @@ export class ExecutionController {
       } catch (llmError) {
         console.error('LLM execution error:', llmError);
         
-        // Fallback to mock response if LLM fails
-        const mockOutput = `Mock response for: "${processedContent}"\n\n(Note: This is a fallback response because the LLM service is unavailable. Original error: ${llmError instanceof Error ? llmError.message : 'Unknown error'})`;
+        const executionTimeMs = Date.now() - startTime;
         
-        const mockOutputKey = this.generateVarName(content, cellId, cellPosition);
-        const mockExecutionTime = Date.now() - startTime;
-        const response = {
-          cellId,
-          output: mockOutput,
-          executionCount,
-          variables: { ...variables, [mockOutputKey]: mockOutput },
-          executionTimeMs: mockExecutionTime
-        };
-
-        // Record failed execution
+        // Record failed execution for analytics
         await this.recordExecution(
           req, cellId, notebookId, model || 'qwen/qwen3-32b',
-          content, mockOutput, null, mockExecutionTime, 'error'
+          content, '', null, executionTimeMs, 'error'
         );
 
-        res.json(response);
+        // Determine error type and message
+        const errorMessage = llmError instanceof Error ? llmError.message : 'Unknown LLM error';
+        let statusCode = 500;
+        let errorType = 'llm_error';
+
+        // Check for specific error types
+        if (errorMessage.includes('401') || errorMessage.includes('unauthorized')) {
+          statusCode = 401;
+          errorType = 'auth_error';
+        } else if (errorMessage.includes('429') || errorMessage.includes('rate limit')) {
+          statusCode = 429;
+          errorType = 'rate_limit';
+        } else if (errorMessage.includes('timeout')) {
+          statusCode = 408;
+          errorType = 'timeout';
+        }
+
+        // Return proper error response
+        res.status(statusCode).json({
+          cellId,
+          error: errorType,
+          message: errorMessage,
+          executionTimeMs,
+          timestamp: new Date().toISOString()
+        });
       }
 
     } catch (error) {

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Clock, Users, Star } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { TemplateSkeleton } from '../ui/Skeleton';
 import { ApiService, TemplateSummary } from '../../services/api';
 import { useNotebookStore } from '../../stores/notebookStore';
 import { cn } from '../../utils/cn';
+import { ErrorHandler } from '../../utils/errorHandling';
 
 interface TemplateBrowserProps {
   onClose: () => void;
@@ -33,7 +35,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
       });
       setTemplates(data);
     } catch (error) {
-      console.error('Failed to load templates:', error);
+      ErrorHandler.handleApiError(error, 'load templates');
     } finally {
       setLoading(false);
     }
@@ -44,7 +46,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
       const data = await ApiService.getTemplateCategories();
       setCategories(data);
     } catch (error) {
-      console.error('Failed to load categories:', error);
+      ErrorHandler.handleSilent(error, 'template:load-categories');
     }
   };
 
@@ -83,7 +85,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
 
       onClose();
     } catch (error) {
-      console.error('Failed to use template:', error);
+      ErrorHandler.handleApiError(error, 'apply template');
     }
   };
 
@@ -171,9 +173,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
         {/* Template grid */}
         <div className="flex-1 overflow-y-auto p-6">
           {loading ? (
-            <div className="flex items-center justify-center h-32">
-              <div className="text-gray-500">Loading templates...</div>
-            </div>
+            <TemplateSkeleton />
           ) : templates.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-gray-500">No templates found.</p>

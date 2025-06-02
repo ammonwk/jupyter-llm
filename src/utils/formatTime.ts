@@ -18,3 +18,15 @@ export function formatTimestamp(timestamp: number): string {
     return new Date(timestamp).toLocaleDateString();
   }
 }
+
+export function formatExecutionTime(milliseconds: number): string {
+  if (milliseconds < 1000) {
+    return `${milliseconds}ms`;
+  } else if (milliseconds < 60000) {
+    return `${(milliseconds / 1000).toFixed(1)}s`;
+  } else {
+    const minutes = Math.floor(milliseconds / 60000);
+    const seconds = Math.floor((milliseconds % 60000) / 1000);
+    return `${minutes}m ${seconds}s`;
+  }
+}

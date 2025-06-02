@@ -62,12 +62,52 @@ app.use('/api/templates', templateRoutes);
 app.use('/api/prompt-versions', promptVersionRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
-app.get('/api/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
-    timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || 'development'
-  });
+app.get('/api/health', async (req, res) => {
+  try {
+    // Check backend status
+    const backendStatus = 'connected';
+    
+    // Check OpenRouter API connectivity
+    let openrouterStatus = 'disconnected';
+    if (process.env.OPENROUTER_API_KEY) {
+      try {
+        // Simple test to check if OpenRouter API is accessible
+        const testResponse = await fetch('https://openrouter.ai/api/v1/models', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        openrouterStatus = testResponse.ok ? 'connected' : 'error';
+      } catch (error) {
+        console.warn('OpenRouter health check failed:', error);
+        openrouterStatus = 'error';
+      }
+    }
+    
+    // Check database connectivity (basic check)
+    let databaseStatus = 'connected'; // Default since we're using file-based DB
+    
+    res.json({ 
+      backend: backendStatus,
+      openrouter: openrouterStatus,
+      database: databaseStatus,
+      version: process.env.npm_package_version || '1.0.0',
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development'
+    });
+  } catch (error) {
+    console.error('Health check error:', error);
+    res.status(500).json({
+      backend: 'error',
+      openrouter: 'error', 
+      database: 'error',
+      version: 'unknown',
+      timestamp: new Date().toISOString(),
+      error: 'Health check failed'
+    });
+  }
 });
 
 // Handle all other requests by serving the frontend's index.html

@@ -202,18 +202,6 @@ export class ApiService {
     }
   }
 
-  static async checkHealth(): Promise<{ status: string; openrouter: string; timestamp: string }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/cells/health`);
-      return await response.json();
-    } catch (error) {
-      return {
-        status: 'Error',
-        openrouter: 'disconnected',
-        timestamp: new Date().toISOString()
-      };
-    }
-  }
 
   // Notebook Management APIs
   static async saveNotebook(notebook: {
@@ -503,6 +491,38 @@ export class ApiService {
     } catch (error) {
       console.error('Failed to export notebook:', error);
       throw error;
+    }
+  }
+
+  // Health check methods
+  static async checkHealth(): Promise<{
+    backend: string;
+    openrouter: string;
+    database: string;
+    version: string;
+  }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/health`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Health check failed: ${response.status} - ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Failed to check health:', error);
+      // Return basic status when health endpoint fails
+      return {
+        backend: 'disconnected',
+        openrouter: 'unknown',
+        database: 'unknown',
+        version: 'unknown'
+      };
     }
   }
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Search, FileText, Calendar, Users, Trash2, Copy, ExternalLink } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { NotebookSkeleton } from '../ui/Skeleton';
 import { ApiService, NotebookSummary } from '../../services/api';
 import { useNotebookStore } from '../../stores/notebookStore';
 import { cn } from '../../utils/cn';
@@ -25,9 +26,9 @@ export const NotebookBrowser: React.FC<NotebookBrowserProps> = ({
     setLoading(true);
     try {
       const data = showPublic 
-        ? await ApiService.getPublicNotebooks(50)
+        ? await ApiService.getPublicNotebooks(100) // Increased limit for full-page view
         : await ApiService.listNotebooks({ 
-            limit: 50, 
+            limit: 100, // Increased limit for full-page view
             search: searchQuery || undefined 
           });
       setNotebooks(data);
@@ -71,6 +72,18 @@ export const NotebookBrowser: React.FC<NotebookBrowserProps> = ({
       day: 'numeric',
       year: 'numeric'
     });
+  };
+
+  const formatRelativeDate = (timestamp: number) => {
+    const now = Date.now();
+    const diff = now - timestamp;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+    return formatDate(timestamp);
   };
 
   return (
@@ -125,9 +138,7 @@ export const NotebookBrowser: React.FC<NotebookBrowserProps> = ({
       {/* Notebook list */}
       <div className="flex-1 overflow-y-auto">
         {loading ? (
-          <div className="flex items-center justify-center h-32">
-            <div className="text-gray-500">Loading notebooks...</div>
-          </div>
+          <NotebookSkeleton />
         ) : notebooks.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 text-gray-500">
             <FileText className="h-8 w-8 mb-2" />
@@ -137,84 +148,93 @@ export const NotebookBrowser: React.FC<NotebookBrowserProps> = ({
             )}
           </div>
         ) : (
-          <div className="p-4 space-y-2">
-            {notebooks.map((notebook) => (
-              <div
-                key={notebook.id}
-                onClick={() => onNotebookSelect(notebook.id)}
-                className={cn(
-                  'group p-4 border rounded-lg cursor-pointer transition-all hover:shadow-md',
-                  notebook.id === notebookId ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
-                )}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-medium text-gray-900 truncate">
+          <div className="p-6">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {notebooks.map((notebook) => (
+                <div
+                  key={notebook.id}
+                  onClick={() => onNotebookSelect(notebook.id)}
+                  className={cn(
+                    'group p-5 border rounded-xl cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02]',
+                    notebook.id === notebookId ? 'border-blue-500 bg-blue-50 shadow-md' : 'border-gray-200 hover:border-gray-300 bg-white'
+                  )}
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-gray-900 truncate">
                         {notebook.name}
                       </h3>
                       {notebook.isPublic && (
-                        <Users className="h-4 w-4 text-green-600" />
+                        <Users className="h-4 w-4 text-green-600 flex-shrink-0" />
                       )}
                     </div>
                     
-                    {notebook.description && (
-                      <p className="text-sm text-gray-600 mb-2 line-clamp-2">
-                        {notebook.description}
-                      </p>
-                    )}
-                    
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <FileText className="h-3 w-3" />
-                        {notebook.cellCount} cells
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => handleDuplicate(notebook.id, e)}
+                        title="Duplicate notebook"
+                      >
+                        <Copy className="h-4 w-4" />
+                      </IconButton>
+                      
+                      {notebook.isPublic && (
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          title="Public notebook"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </IconButton>
+                      )}
+                      
+                      {!showPublic && (
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          onClick={(e) => handleDelete(notebook.id, e)}
+                          title="Delete notebook"
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </IconButton>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {notebook.description && (
+                    <p className="text-sm text-gray-600 mb-4 line-clamp-3">
+                      {notebook.description}
+                    </p>
+                  )}
+                  
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-2 text-gray-700">
+                        <FileText className="h-4 w-4" />
+                        {notebook.cellCount} {notebook.cellCount === 1 ? 'cell' : 'cells'}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {formatDate(notebook.updatedAt)}
-                      </span>
-                      {notebook.lastExecutionTime && (
-                        <span>
-                          Last run {formatDate(notebook.lastExecutionTime)}
+                      {notebook.isPublic && (
+                        <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">
+                          Public
                         </span>
                       )}
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      onClick={(e) => handleDuplicate(notebook.id, e)}
-                      title="Duplicate notebook"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </IconButton>
                     
-                    {notebook.isPublic && (
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        title="Public notebook"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </IconButton>
-                    )}
-                    
-                    {!showPublic && (
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        onClick={(e) => handleDelete(notebook.id, e)}
-                        title="Delete notebook"
-                      >
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </IconButton>
-                    )}
+                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <Calendar className="h-3 w-3" />
+                      <span>Updated {formatRelativeDate(notebook.updatedAt)}</span>
+                      {notebook.lastExecutionTime && (
+                        <>
+                          <span>•</span>
+                          <span>Run {formatRelativeDate(notebook.lastExecutionTime)}</span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
       </div>

@@ -29,7 +29,10 @@
       "Bash(npm run dev:*)",
       "Bash(npm run lint)",
       "Bash(grep:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(pkill:*)",
+      "Bash(npx tsc:*)",
+      "Bash(rg:*)"
     ],
     "deny": []
   },
