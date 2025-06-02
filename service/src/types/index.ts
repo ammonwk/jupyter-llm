@@ -6,6 +6,7 @@ export interface ExecuteCellRequest {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  notebookId?: string;
 }
 
 export interface ExecuteCellResponse {
@@ -99,6 +100,7 @@ export interface NotebookData {
   cells: Cell[];
   variables: Variable[];
   isPublic: boolean;
+  userId?: string; // Owner of the notebook
   createdAt: number;
   updatedAt: number;
   metadata: {
@@ -121,6 +123,7 @@ export interface NotebookSummary {
   name: string;
   description?: string;
   isPublic: boolean;
+  userId?: string;
   createdAt: number;
   updatedAt: number;
   cellCount: number;

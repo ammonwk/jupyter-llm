@@ -33,6 +33,7 @@ interface NotebookStore {
   loadNotebook: (id: string) => Promise<void>;
   createNewNotebook: (name?: string) => void;
   updateNotebookMeta: (updates: { name?: string; description?: string; isPublic?: boolean }) => void;
+  setFromSharedNotebook: (notebook: any) => void;
 }
 
 export const useNotebookStore = create<NotebookStore>()(
@@ -261,7 +262,8 @@ export const useNotebookStore = create<NotebookStore>()(
               cellPosition: cell.position,
               model: 'qwen/qwen3-32b',
               temperature: 0.7,
-              maxTokens: 2048
+              maxTokens: 2048,
+              notebookId: get().notebookId || undefined
             });
 
             let fullOutput = '';
@@ -464,6 +466,20 @@ export const useNotebookStore = create<NotebookStore>()(
             ...updates,
             isDirty: true
           }));
+        },
+
+        setFromSharedNotebook: (notebook) => {
+          set({
+            notebookId: notebook.id,
+            notebookName: `${notebook.name} (Shared)`,
+            notebookDescription: notebook.description || '',
+            cells: notebook.cells || [],
+            variables: notebook.variables || [],
+            isPublic: notebook.isPublic,
+            isDirty: false,
+            lastSaved: notebook.updatedAt,
+            activeCell: null
+          });
         },
       }),
       { 

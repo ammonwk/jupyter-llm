@@ -16,9 +16,22 @@ export class NotebookController {
     try {
       const { name, description, cells, variables, isPublic }: SaveNotebookRequest = req.body;
       const notebookId = req.params.id || uuidv4();
+      const userId = req.user?.userId;
 
       if (!name || !cells) {
         return res.status(400).json({ error: 'Name and cells are required' });
+      }
+
+      // If updating, check ownership
+      if (req.params.id) {
+        const existingNotebook = await this.db.getNotebook(notebookId);
+        if (!existingNotebook) {
+          return res.status(404).json({ error: 'Notebook not found' });
+        }
+        // Check if user owns the notebook or it's anonymous
+        if (existingNotebook.userId && existingNotebook.userId !== userId) {
+          return res.status(403).json({ error: 'You do not have permission to update this notebook' });
+        }
       }
 
       const now = Date.now();
@@ -33,6 +46,7 @@ export class NotebookController {
         })),
         variables: variables || [],
         isPublic: isPublic || false,
+        userId: userId, // Set user ID if authenticated
         createdAt: req.params.id ? (await this.db.getNotebook(notebookId))?.createdAt || now : now,
         updatedAt: now,
         metadata: {
@@ -58,6 +72,7 @@ export class NotebookController {
   async getNotebook(req: Request, res: Response) {
     try {
       const { id } = req.params;
+      const userId = req.user?.userId;
 
       if (!id) {
         return res.status(400).json({ error: 'Notebook ID is required' });
@@ -67,6 +82,11 @@ export class NotebookController {
 
       if (!notebook) {
         return res.status(404).json({ error: 'Notebook not found' });
+      }
+
+      // Check access permissions
+      if (!notebook.isPublic && notebook.userId && notebook.userId !== userId) {
+        return res.status(403).json({ error: 'You do not have permission to view this notebook' });
       }
 
       res.json(notebook);
@@ -85,12 +105,13 @@ export class NotebookController {
       const limit = parseInt(req.query.limit as string) || 50;
       const offset = parseInt(req.query.offset as string) || 0;
       const search = req.query.search as string;
+      const userId = req.user?.userId;
 
       let notebooks;
       if (search) {
-        notebooks = await this.db.searchNotebooks(search, limit);
+        notebooks = await this.db.searchNotebooks(search, limit, userId);
       } else {
-        notebooks = await this.db.listNotebooks(limit, offset);
+        notebooks = await this.db.listNotebooks(limit, offset, userId);
       }
 
       res.json(notebooks);
@@ -107,9 +128,20 @@ export class NotebookController {
   async deleteNotebook(req: Request, res: Response) {
     try {
       const { id } = req.params;
+      const userId = req.user?.userId;
 
       if (!id) {
         return res.status(400).json({ error: 'Notebook ID is required' });
+      }
+
+      // Check ownership before deleting
+      const notebook = await this.db.getNotebook(id);
+      if (!notebook) {
+        return res.status(404).json({ error: 'Notebook not found' });
+      }
+
+      if (notebook.userId && notebook.userId !== userId) {
+        return res.status(403).json({ error: 'You do not have permission to delete this notebook' });
       }
 
       const deleted = await this.db.deleteNotebook(id);
@@ -177,6 +209,7 @@ export class NotebookController {
   async createNotebook(req: Request, res: Response) {
     try {
       const { name, description } = req.body;
+      const userId = req.user?.userId;
 
       if (!name) {
         return res.status(400).json({ error: 'Name is required' });
@@ -190,6 +223,7 @@ export class NotebookController {
         cells: [],
         variables: [],
         isPublic: false,
+        userId: userId, // Set user ID if authenticated
         createdAt: now,
         updatedAt: now,
         metadata: {}
@@ -223,6 +257,7 @@ export class NotebookController {
         id: uuidv4(),
         name: name || `${originalNotebook.name} (Copy)`,
         isPublic: false, // Copies are private by default
+        userId: req.user?.userId, // Set to current user if authenticated
         createdAt: now,
         updatedAt: now,
         // Clear execution history
@@ -262,15 +297,20 @@ export class NotebookController {
       }
 
       // Validate format
-      if (!['json', 'pdf', 'csv'].includes(format)) {
+      if (!['json', 'pdf', 'csv', 'ipynb'].includes(format)) {
         return res.status(400).json({ 
-          error: 'Invalid format. Supported formats: json, pdf, csv' 
+          error: 'Invalid format. Supported formats: json, pdf, csv, ipynb' 
         });
       }
 
       const notebook = await this.db.getNotebook(id);
       if (!notebook) {
         return res.status(404).json({ error: 'Notebook not found' });
+      }
+
+      // Check access for private notebooks
+      if (!notebook.isPublic && notebook.userId && notebook.userId !== req.user?.userId) {
+        return res.status(403).json({ error: 'You do not have permission to export this notebook' });
       }
 
       const exportOptions: ExportOptions = {
@@ -299,7 +339,7 @@ export class NotebookController {
           try {
             await fs.remove(filePath);
           } catch (error) {
-            console.warn('Failed to clean up export file:', error);
+            console.error('Error cleaning up exported file:', error);
           }
         }, 1000);
       });

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Play, Save, Download, Settings, Share } from 'lucide-react';
+import { Play, Save, Download, Settings, Share, User, LogOut, LogIn } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { HealthStatus } from '../ui/HealthStatus';
@@ -7,6 +8,7 @@ import { PythonStatus } from '../ui/PythonStatus';
 import { ShareDialog } from './ShareDialog';
 import { ExportDialog } from './ExportDialog';
 import { useNotebookStore } from '../../stores/notebookStore';
+import { useAuthStore } from '../../stores/authStore';
 import { ApiService } from '../../services/api';
 import toast from 'react-hot-toast';
 
@@ -14,6 +16,8 @@ export const NotebookHeader: React.FC = () => {
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const navigate = useNavigate();
+  
   const { 
     notebookName, 
     notebookId,
@@ -24,6 +28,8 @@ export const NotebookHeader: React.FC = () => {
     isSaving, 
     lastSaved 
   } = useNotebookStore();
+  
+  const { user, isAuthenticated, logout } = useAuthStore();
 
   const handleRunAll = async () => {
     const executableCells = cells
@@ -34,6 +40,12 @@ export const NotebookHeader: React.FC = () => {
 
   const handleSave = async () => {
     await saveNotebook();
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Logged out successfully');
+    navigate('/');
   };
 
   const handleExport = async (options: {
@@ -127,6 +139,31 @@ export const NotebookHeader: React.FC = () => {
           <IconButton title="Settings">
             <Settings className="h-4 w-4" />
           </IconButton>
+          
+          <div className="ml-4 pl-4 border-l border-gray-200 flex items-center gap-2">
+            {isAuthenticated && user ? (
+              <>
+                <div className="flex items-center gap-2 text-sm text-gray-700">
+                  <User className="h-4 w-4" />
+                  <span>{user.username}</span>
+                </div>
+                <IconButton 
+                  title="Logout"
+                  onClick={handleLogout}
+                  variant="ghost"
+                >
+                  <LogOut className="h-4 w-4" />
+                </IconButton>
+              </>
+            ) : (
+              <Link to="/login">
+                <Button variant="ghost" size="sm" className="gap-2">
+                  <LogIn className="h-4 w-4" />
+                  Login
+                </Button>
+              </Link>
+            )}
+          </div>
         </div>
 
         <ShareDialog 

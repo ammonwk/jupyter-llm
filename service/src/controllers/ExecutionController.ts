@@ -1,13 +1,16 @@
 import { Request, Response } from 'express';
 import { OpenRouterService } from '../services/OpenRouterService';
+import { CostTrackingService } from '../services/CostTrackingService';
 import { ExecuteCellRequest, StreamChunk } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
 export class ExecutionController {
   private openRouterService: OpenRouterService;
+  private costTrackingService: CostTrackingService;
 
   constructor() {
     this.openRouterService = new OpenRouterService();
+    this.costTrackingService = new CostTrackingService();
   }
 
   private generateVarName(content: string, cellId: string, position?: number): string {
@@ -30,9 +33,42 @@ export class ExecutionController {
     return position !== undefined ? `output_${position + 1}` : `output_${cellId.slice(0, 8)}`;
   }
 
+  private async recordExecution(
+    req: Request,
+    cellId: string,
+    notebookId: string | undefined,
+    model: string,
+    content: string,
+    output: string,
+    tokensUsed: any,
+    executionTimeMs: number,
+    status: 'success' | 'error'
+  ) {
+    try {
+      await this.costTrackingService.recordExecution({
+        userId: req.user?.userId,
+        notebookId: notebookId || 'unknown',
+        cellId,
+        model,
+        promptTokens: tokensUsed?.prompt || 0,
+        completionTokens: tokensUsed?.completion || 0,
+        totalTokens: tokensUsed?.total || 0,
+        executionTimeMs,
+        status,
+        timestamp: Date.now(),
+        metadata: {
+          cellType: 'prompt',
+          outputLength: output.length
+        }
+      });
+    } catch (error) {
+      console.error('Failed to record execution metrics:', error);
+    }
+  }
+
   async executeCell(req: Request, res: Response) {
     try {
-      const { cellId, content, variables, cellPosition, model, temperature, maxTokens }: ExecuteCellRequest = req.body;
+      const { cellId, content, variables, cellPosition, model, temperature, maxTokens, notebookId }: ExecuteCellRequest = req.body;
 
       if (!content) {
         return res.status(400).json({ error: 'Content is required' });
@@ -88,6 +124,12 @@ export class ExecutionController {
           executionTimeMs
         };
 
+        // Record execution metrics
+        await this.recordExecution(
+          req, cellId, notebookId, model || 'qwen/qwen3-32b',
+          content, fullOutput, tokensUsed, executionTimeMs, 'success'
+        );
+
         res.json(response);
 
       } catch (llmError) {
@@ -97,13 +139,20 @@ export class ExecutionController {
         const mockOutput = `Mock response for: "${processedContent}"\n\n(Note: This is a fallback response because the LLM service is unavailable. Original error: ${llmError instanceof Error ? llmError.message : 'Unknown error'})`;
         
         const mockOutputKey = this.generateVarName(content, cellId, cellPosition);
+        const mockExecutionTime = Date.now() - startTime;
         const response = {
           cellId,
           output: mockOutput,
           executionCount,
           variables: { ...variables, [mockOutputKey]: mockOutput },
-          executionTimeMs: Date.now() - startTime
+          executionTimeMs: mockExecutionTime
         };
+
+        // Record failed execution
+        await this.recordExecution(
+          req, cellId, notebookId, model || 'qwen/qwen3-32b',
+          content, mockOutput, null, mockExecutionTime, 'error'
+        );
 
         res.json(response);
       }

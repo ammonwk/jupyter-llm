@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { cn } from '../../utils/cn';
 import { CellToolbar } from './CellToolbar';
 import { CellEditor } from './CellEditor';
 import { CellOutput } from './CellOutput';
+import { ABTestPanel } from './ABTestPanel';
 import { useNotebookStore } from '../../stores/notebookStore';
 import type { Cell } from '../../types/notebook';
 import { Loader2 } from 'lucide-react';
@@ -14,6 +15,7 @@ interface NotebookCellProps {
 
 export const NotebookCell: React.FC<NotebookCellProps> = ({ cell, cellIndex }) => {
   const { updateCell, setActiveCell, activeCell } = useNotebookStore();
+  const [showABTest, setShowABTest] = useState(false);
   const isActive = activeCell === cell.id;
 
   const handleContentChange = (content: string) => {
@@ -74,7 +76,11 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({ cell, cellIndex }) =
             )}
           </div>
           
-          <CellToolbar cell={cell} cellIndex={cellIndex} />
+          <CellToolbar 
+            cell={cell} 
+            cellIndex={cellIndex} 
+            onToggleABTest={() => setShowABTest(!showABTest)}
+          />
         </div>
         
         <div className="relative">
@@ -91,6 +97,13 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({ cell, cellIndex }) =
             </div>
           )}
         </div>
+
+        {/* A/B Testing Panel */}
+        <ABTestPanel 
+          cell={cell} 
+          isOpen={showABTest} 
+          onClose={() => setShowABTest(false)} 
+        />
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Trash2, MoreVertical, Code, Type, FileText, ChevronUp, ChevronDown } from 'lucide-react';
+import { Play, Trash2, MoreVertical, Code, Type, FileText, ChevronUp, ChevronDown, GitBranch } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { IconButton } from '../ui/IconButton';
 import { useNotebookStore } from '../../stores/notebookStore';
@@ -8,9 +8,10 @@ import type { Cell } from '../../types/notebook';
 interface CellToolbarProps {
   cell: Cell;
   cellIndex: number;
+  onToggleABTest?: () => void;
 }
 
-export const CellToolbar: React.FC<CellToolbarProps> = ({ cell, cellIndex }) => {
+export const CellToolbar: React.FC<CellToolbarProps> = ({ cell, cellIndex, onToggleABTest }) => {
   const { deleteCell, executeCell, moveCell, cells } = useNotebookStore();
   const isFirstCell = cellIndex === 0;
   const isLastCell = cellIndex === cells.length - 1;
@@ -57,6 +58,17 @@ export const CellToolbar: React.FC<CellToolbarProps> = ({ cell, cellIndex }) => 
       
       <div className="flex-1" />
       
+      {cell.type === 'prompt' && onToggleABTest && (
+        <IconButton
+          size="sm"
+          onClick={onToggleABTest}
+          title="A/B Testing & Versions"
+          variant="ghost"
+        >
+          <GitBranch className="h-4 w-4" />
+        </IconButton>
+      )}
+
       {(cell.type === 'prompt' || cell.type === 'code') && (
         <IconButton
           size="sm"

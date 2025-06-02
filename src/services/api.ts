@@ -1,3 +1,5 @@
+import { authService } from './auth';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 export interface ExecuteCellRequest {
@@ -8,6 +10,7 @@ export interface ExecuteCellRequest {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  notebookId?: string;
 }
 
 export interface ExecuteCellResponse {
@@ -65,6 +68,7 @@ export interface NotebookData {
     cellId: string;
   }>;
   isPublic: boolean;
+  userId?: string;
   createdAt: number;
   updatedAt: number;
   metadata: {
@@ -79,6 +83,7 @@ export interface NotebookSummary {
   name: string;
   description?: string;
   isPublic: boolean;
+  userId?: string;
   createdAt: number;
   updatedAt: number;
   cellCount: number;
@@ -122,6 +127,7 @@ export class ApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authService.getAuthHeaders(),
         },
         body: JSON.stringify(request),
       });
@@ -143,6 +149,7 @@ export class ApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authService.getAuthHeaders(),
         },
         body: JSON.stringify(request),
       });
@@ -228,6 +235,7 @@ export class ApiService {
         method,
         headers: {
           'Content-Type': 'application/json',
+          ...authService.getAuthHeaders(),
         },
         body: JSON.stringify(notebook),
       });
@@ -245,7 +253,9 @@ export class ApiService {
 
   static async getNotebook(id: string): Promise<NotebookData> {
     try {
-      const response = await fetch(`${API_BASE_URL}/notebooks/${id}`);
+      const response = await fetch(`${API_BASE_URL}/notebooks/${id}`, {
+        headers: authService.getAuthHeaders(),
+      });
 
       if (!response.ok) {
         throw new Error(`Failed to get notebook: ${response.status} - ${response.statusText}`);
@@ -269,7 +279,9 @@ export class ApiService {
       if (options?.offset) params.append('offset', options.offset.toString());
       if (options?.search) params.append('search', options.search);
 
-      const response = await fetch(`${API_BASE_URL}/notebooks?${params}`);
+      const response = await fetch(`${API_BASE_URL}/notebooks?${params}`, {
+        headers: authService.getAuthHeaders(),
+      });
 
       if (!response.ok) {
         throw new Error(`Failed to list notebooks: ${response.status} - ${response.statusText}`);
@@ -286,6 +298,7 @@ export class ApiService {
     try {
       const response = await fetch(`${API_BASE_URL}/notebooks/${id}`, {
         method: 'DELETE',
+        headers: authService.getAuthHeaders(),
       });
 
       if (!response.ok) {
@@ -303,6 +316,7 @@ export class ApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authService.getAuthHeaders(),
         },
         body: JSON.stringify({ name }),
       });
@@ -456,7 +470,9 @@ export class ApiService {
         ...(options.title && { title: options.title })
       });
 
-      const response = await fetch(`${API_BASE_URL}/notebooks/${id}/export?${params}`);
+      const response = await fetch(`${API_BASE_URL}/notebooks/${id}/export?${params}`, {
+        headers: authService.getAuthHeaders(),
+      });
 
       if (!response.ok) {
         throw new Error(`Failed to export notebook: ${response.status} - ${response.statusText}`);

@@ -24,6 +24,7 @@ export class DatabaseService {
       await this.notebooks.createIndex({ createdAt: -1 });
       await this.notebooks.createIndex({ updatedAt: -1 });
       await this.notebooks.createIndex({ isPublic: 1 });
+      await this.notebooks.createIndex({ userId: 1 });
       
       console.log('✅ Connected to MongoDB');
     } catch (error) {
@@ -70,19 +71,25 @@ export class DatabaseService {
     }
   }
 
-  async listNotebooks(limit: number = 50, offset: number = 0): Promise<NotebookSummary[]> {
+  async listNotebooks(limit: number = 50, offset: number = 0, userId?: string): Promise<NotebookSummary[]> {
     if (!this.notebooks) {
       throw new Error('Database not connected');
     }
 
     try {
+      // Build filter: show user's notebooks and public notebooks
+      const filter: any = userId 
+        ? { $or: [{ userId }, { isPublic: true }, { userId: { $exists: false } }] }
+        : { $or: [{ isPublic: true }, { userId: { $exists: false } }] };
+
       const notebooks = await this.notebooks
-        .find({}, {
+        .find(filter, {
           projection: {
             id: 1,
             name: 1,
             description: 1,
             isPublic: 1,
+            userId: 1,
             createdAt: 1,
             updatedAt: 1,
             'metadata.lastExecutionTime': 1,
@@ -99,6 +106,7 @@ export class DatabaseService {
         name: notebook.name,
         description: notebook.description,
         isPublic: notebook.isPublic,
+        userId: notebook.userId,
         createdAt: notebook.createdAt,
         updatedAt: notebook.updatedAt,
         cellCount: Array.isArray(notebook.cells) ? notebook.cells.length : 0,
@@ -124,21 +132,33 @@ export class DatabaseService {
     }
   }
 
-  async searchNotebooks(query: string, limit: number = 20): Promise<NotebookSummary[]> {
+  async searchNotebooks(query: string, limit: number = 20, userId?: string): Promise<NotebookSummary[]> {
     if (!this.notebooks) {
       throw new Error('Database not connected');
     }
 
     try {
+      // Build filter: search in user's notebooks and public notebooks
+      const filter: any = userId 
+        ? { 
+            $text: { $search: query },
+            $or: [{ userId }, { isPublic: true }, { userId: { $exists: false } }] 
+          }
+        : { 
+            $text: { $search: query },
+            $or: [{ isPublic: true }, { userId: { $exists: false } }] 
+          };
+
       const notebooks = await this.notebooks
         .find(
-          { $text: { $search: query } },
+          filter,
           {
             projection: {
               id: 1,
               name: 1,
               description: 1,
               isPublic: 1,
+              userId: 1,
               createdAt: 1,
               updatedAt: 1,
               'metadata.lastExecutionTime': 1,
@@ -155,6 +175,7 @@ export class DatabaseService {
         name: notebook.name,
         description: notebook.description,
         isPublic: notebook.isPublic,
+        userId: notebook.userId,
         createdAt: notebook.createdAt,
         updatedAt: notebook.updatedAt,
         cellCount: Array.isArray(notebook.cells) ? notebook.cells.length : 0,
@@ -181,6 +202,7 @@ export class DatabaseService {
               name: 1,
               description: 1,
               isPublic: 1,
+              userId: 1,
               createdAt: 1,
               updatedAt: 1,
               'metadata.lastExecutionTime': 1,
@@ -197,6 +219,7 @@ export class DatabaseService {
         name: notebook.name,
         description: notebook.description,
         isPublic: notebook.isPublic,
+        userId: notebook.userId,
         createdAt: notebook.createdAt,
         updatedAt: notebook.updatedAt,
         cellCount: Array.isArray(notebook.cells) ? notebook.cells.length : 0,

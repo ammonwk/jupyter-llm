@@ -14,6 +14,9 @@ dotenv.config();
 import executionRoutes from './routes/execution';
 import notebookRoutes from './routes/notebooks';
 import templateRoutes from './routes/templates';
+import authRoutes from './routes/auth';
+import promptVersionRoutes from './routes/prompt-versions';
+import analyticsRoutes from './routes/analytics';
 
 // Import seeding
 import { seedTemplates } from './scripts/seedTemplates';
@@ -52,9 +55,12 @@ const staticFilesPath = path.join(__dirname, '../../dist');
 app.use(express.static(staticFilesPath));
 
 // API routes
+app.use('/api/auth', authRoutes);
 app.use('/api/cells', executionRoutes);
 app.use('/api/notebooks', notebookRoutes);
 app.use('/api/templates', templateRoutes);
+app.use('/api/prompt-versions', promptVersionRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ 
