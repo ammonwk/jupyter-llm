@@ -121,13 +121,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       keywords: ['browse', 'list', 'view']
     },
     {
-      id: 'browse-templates',
-      title: 'Browse Templates',
-      description: 'Explore notebook templates',
+      id: 'browse-examples',
+      title: 'Browse Examples',
+      description: 'Explore notebook examples',
       icon: BookTemplate,
       group: 'Navigation',
       action: () => {
-        navigate('/'); // Template browser is in NotebookView
+        navigate('/'); // Example browser is in NotebookView
         onClose();
       },
       keywords: ['templates', 'examples', 'starter']

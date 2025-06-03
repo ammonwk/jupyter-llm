@@ -3,6 +3,7 @@ import { devtools, persist } from 'zustand/middleware';
 import { v4 as uuidv4 } from 'uuid';
 import type { Cell, CellType, Variable } from '../types/notebook';
 import { ErrorHandler, handleAutoSaveError } from '../utils/errorHandling';
+import { helloWorldNotebook } from '../data/helloWorldNotebook';
 
 interface NotebookStore {
   notebookId: string | null;
@@ -16,6 +17,7 @@ interface NotebookStore {
   isDirty: boolean;
   isSaving: boolean;
   lastSaved: number | null;
+  isGuestMode: boolean;
   
   // Actions
   addCell: (type: CellType, position?: number) => void;
@@ -46,6 +48,8 @@ interface NotebookStore {
   createNewNotebook: (name?: string) => void;
   updateNotebookMeta: (updates: { name?: string; description?: string; isPublic?: boolean }) => void;
   setFromSharedNotebook: (notebook: any) => void;
+  loadHelloWorld: () => void;
+  setGuestMode: (isGuest: boolean) => void;
 }
 
 export const useNotebookStore = create<NotebookStore>()(
@@ -53,62 +57,14 @@ export const useNotebookStore = create<NotebookStore>()(
     persist(
       (set, get) => ({
         notebookId: null,
-        notebookName: 'Example: Product Review Analysis',
-        notebookDescription: 'A demonstration of multi-step AI workflows for analyzing product reviews',
+        notebookName: helloWorldNotebook.name,
+        notebookDescription: helloWorldNotebook.description,
         isPublic: false,
         isDirty: false,
         isSaving: false,
         lastSaved: null,
-        cells: [
-          {
-            id: 'demo-1',
-            type: 'markdown',
-            content: '# Product Review Analysis Pipeline\n\nThis notebook demonstrates how to chain AI prompts for analyzing product reviews. Each cell feeds into the next one using variables.',
-            outputs: [],
-            executionState: 'idle',
-            executionCount: null,
-            metadata: {},
-            position: 0,
-            createdAt: Date.now() - 1000000,
-            updatedAt: Date.now() - 1000000,
-          },
-          {
-            id: 'demo-2',
-            type: 'prompt',
-            content: 'Extract the key themes from this product review:\n\n"This phone is amazing! The camera quality is outstanding and battery life is incredible. However, the price is quite high and the storage space fills up quickly. Overall, I\'m satisfied with the purchase."',
-            outputs: [],
-            executionState: 'idle',
-            executionCount: null,
-            metadata: {},
-            position: 1,
-            createdAt: Date.now() - 900000,
-            updatedAt: Date.now() - 900000,
-          },
-          {
-            id: 'demo-3',
-            type: 'prompt',
-            content: 'Based on these themes: {{output_2}}\n\nRate each aspect (camera, battery, price, storage) on a scale of 1-5 and provide a brief explanation for each rating.',
-            outputs: [],
-            executionState: 'idle',
-            executionCount: null,
-            metadata: {},
-            position: 2,
-            createdAt: Date.now() - 800000,
-            updatedAt: Date.now() - 800000,
-          },
-          {
-            id: 'demo-4',
-            type: 'prompt',
-            content: 'Generate a concise summary report combining:\n- Original themes: {{output_2}}\n- Ratings: {{output_3}}\n\nFormat as a bullet-point executive summary for product managers.',
-            outputs: [],
-            executionState: 'idle',
-            executionCount: null,
-            metadata: {},
-            position: 3,
-            createdAt: Date.now() - 700000,
-            updatedAt: Date.now() - 700000,
-          }
-        ] as Cell[],
+        isGuestMode: true,
+        cells: helloWorldNotebook.cells,
         activeCell: null,
         executionQueue: [],
         variables: [],
@@ -235,6 +191,30 @@ export const useNotebookStore = create<NotebookStore>()(
             executionState: 'running',
             outputs: []
           });
+          
+          // Track executions for guest mode prompts
+          const state = get();
+          if (state.isGuestMode) {
+            const executedCells = state.cells.filter(c => c.executionCount && c.executionCount > 0).length;
+            
+            // Show prompt after 3 successful executions
+            if (executedCells === 2) { // Will be 3 after this execution
+              setTimeout(async () => {
+                const toast = await import('react-hot-toast');
+                toast.default('🎉 You\'re doing great! Sign up to save your notebooks.', {
+                  duration: 8000,
+                  position: 'bottom-center',
+                  style: {
+                    background: '#1e40af',
+                    color: '#fff',
+                    padding: '16px 24px',
+                    fontSize: '14px',
+                  },
+                  icon: '✨',
+                });
+              }, 2000); // Show after 2 seconds
+            }
+          }
           
           try {
             const variables = get().variables;
@@ -520,6 +500,11 @@ export const useNotebookStore = create<NotebookStore>()(
           const state = get();
           if (state.isSaving) return;
 
+          // If in guest mode, don't save (handled by UI)
+          if (state.isGuestMode) {
+            return;
+          }
+
           set({ isSaving: true });
 
           try {
@@ -576,7 +561,8 @@ export const useNotebookStore = create<NotebookStore>()(
               isPublic: notebook.isPublic,
               isDirty: false,
               lastSaved: notebook.updatedAt,
-              activeCell: null
+              activeCell: null,
+              isGuestMode: false
             });
 
             const toast = await import('react-hot-toast');
@@ -588,6 +574,9 @@ export const useNotebookStore = create<NotebookStore>()(
         },
 
         createNewNotebook: (name?: string) => {
+          const { authService } = require('../services/auth');
+          const isAuthenticated = authService.isAuthenticated();
+          
           set({
             notebookId: null,
             notebookName: name || 'Untitled Notebook',
@@ -597,7 +586,8 @@ export const useNotebookStore = create<NotebookStore>()(
             isPublic: false,
             isDirty: false,
             lastSaved: null,
-            activeCell: null
+            activeCell: null,
+            isGuestMode: !isAuthenticated
           });
         },
 
@@ -619,8 +609,28 @@ export const useNotebookStore = create<NotebookStore>()(
             isPublic: notebook.isPublic,
             isDirty: false,
             lastSaved: notebook.updatedAt,
-            activeCell: null
+            activeCell: null,
+            isGuestMode: false
           });
+        },
+
+        loadHelloWorld: () => {
+          set({
+            notebookId: null,
+            notebookName: helloWorldNotebook.name,
+            notebookDescription: helloWorldNotebook.description,
+            cells: helloWorldNotebook.cells,
+            variables: helloWorldNotebook.variables,
+            isPublic: false,
+            isDirty: false,
+            lastSaved: null,
+            activeCell: null,
+            isGuestMode: true
+          });
+        },
+
+        setGuestMode: (isGuest: boolean) => {
+          set({ isGuestMode: isGuest });
         },
       }),
       { 
@@ -629,6 +639,9 @@ export const useNotebookStore = create<NotebookStore>()(
           cells: state.cells,
           notebookName: state.notebookName,
           variables: state.variables,
+          notebookId: state.notebookId,
+          notebookDescription: state.notebookDescription,
+          lastSaved: state.lastSaved,
         }),
       }
     )

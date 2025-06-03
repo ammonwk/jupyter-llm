@@ -11,7 +11,9 @@ import { TemplateBrowser } from '../components/templates/TemplateBrowser';
 import { AppSidebar } from '../components/layout/AppSidebar';
 import { CommandPalette } from '../components/ui/CommandPalette';
 import { IconButton } from '../components/ui/IconButton';
+import { GuestBanner } from '../components/ui/GuestBanner';
 import { useNotebookStore } from '../stores/notebookStore';
+import { useAuthStore } from '../stores/authStore';
 import { useAutoSave } from '../hooks/useAutoSave';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 
@@ -22,7 +24,8 @@ export function NotebookView() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [searchParams] = useSearchParams();
-  const { loadNotebook, createNewNotebook, notebookId } = useNotebookStore();
+  const { loadNotebook, createNewNotebook, notebookId, setGuestMode } = useNotebookStore();
+  const { isAuthenticated } = useAuthStore();
 
   // Load sidebar state from localStorage
   useEffect(() => {
@@ -37,11 +40,16 @@ export function NotebookView() {
     localStorage.setItem('sidebar-open', JSON.stringify(showSidebar));
   }, [showSidebar]);
   
-  // Enable auto-save with 3 second delay
-  useAutoSave(3000);
+  // Enable auto-save with 3 second delay (only for authenticated users)
+  useAutoSave(isAuthenticated ? 3000 : 0);
   
   // Enable keyboard shortcuts
   useKeyboardShortcuts(() => setShowCommandPalette(true));
+
+  // Initialize guest mode based on auth status
+  useEffect(() => {
+    setGuestMode(!isAuthenticated);
+  }, [isAuthenticated, setGuestMode]);
 
   // Load notebook from URL parameter
   useEffect(() => {
@@ -64,6 +72,7 @@ export function NotebookView() {
   return (
     <div className="h-screen flex flex-col">
       <NotebookHeader onToggleSidebar={() => setShowSidebar(true)} />
+      <GuestBanner />
       
       {/* Tab Navigation - Hidden on mobile */}
       <div className="hidden lg:block">
@@ -155,7 +164,7 @@ export function NotebookView() {
               variant="secondary" 
               size="lg"
               onClick={() => setShowTemplates(true)}
-              title="Browse templates"
+              title="Browse examples"
             >
               <BookTemplate className="h-5 w-5" />
             </IconButton>

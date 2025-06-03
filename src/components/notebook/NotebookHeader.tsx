@@ -15,6 +15,8 @@ import { useNotebookStore } from '../../stores/notebookStore';
 import { useAuthStore } from '../../stores/authStore';
 import { ApiService } from '../../services/api';
 import { SaveIndicator } from '../ui/LoadingStates';
+import { InlineSavePrompt } from '../ui/GuestBanner';
+import { SaveProgressModal } from '../ui/SaveProgressModal';
 import toast from 'react-hot-toast';
 
 interface NotebookHeaderProps {
@@ -24,6 +26,7 @@ interface NotebookHeaderProps {
 export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar }) => {
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const navigate = useNavigate();
   
@@ -39,7 +42,8 @@ export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar 
     foldAllCells,
     unfoldAllCells,
     foldCellsByType,
-    foldCompletedCells
+    foldCompletedCells,
+    isGuestMode
   } = useNotebookStore();
   
   const { user, isAuthenticated, logout } = useAuthStore();
@@ -52,7 +56,11 @@ export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar 
   };
 
   const handleSave = async () => {
-    await saveNotebook();
+    if (isGuestMode) {
+      setShowSaveModal(true);
+    } else {
+      await saveNotebook();
+    }
   };
 
   const handleLogout = async () => {
@@ -106,20 +114,26 @@ export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar 
             
             {/* Status indicators - stacked on mobile */}
             <div className="flex flex-wrap items-center gap-2 mt-1 md:mt-0">
-              {isSaving && (
-                <span className="text-xs md:text-sm text-blue-600 font-medium">
-                  Saving...
-                </span>
-              )}
-              {isDirty && !isSaving && (
-                <span className="text-xs md:text-sm text-orange-600 font-medium">
-                  Auto-save pending
-                </span>
-              )}
-              {lastSaved && !isDirty && !isSaving && (
-                <span className="text-xs md:text-sm text-green-600">
-                  Saved {new Date(lastSaved).toLocaleTimeString()}
-                </span>
+              {isGuestMode ? (
+                <InlineSavePrompt />
+              ) : (
+                <>
+                  {isSaving && (
+                    <span className="text-xs md:text-sm text-blue-600 font-medium">
+                      Saving...
+                    </span>
+                  )}
+                  {isDirty && !isSaving && (
+                    <span className="text-xs md:text-sm text-orange-600 font-medium">
+                      Auto-save pending
+                    </span>
+                  )}
+                  {lastSaved && !isDirty && !isSaving && (
+                    <span className="text-xs md:text-sm text-green-600">
+                      Saved {new Date(lastSaved).toLocaleTimeString()}
+                    </span>
+                  )}
+                </>
               )}
               <div className="hidden md:flex items-center gap-2">
                 <HealthStatus />
@@ -234,17 +248,17 @@ export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar 
             </div>
 
             <IconButton 
-              title="Share notebook"
-              onClick={() => setShowShareDialog(true)}
-              disabled={!notebookId}
+              title={isGuestMode ? "Sign up to share notebooks" : "Share notebook"}
+              onClick={() => isGuestMode ? setShowSaveModal(true) : setShowShareDialog(true)}
+              disabled={!notebookId && !isGuestMode}
             >
               <Share className="h-4 w-4" />
             </IconButton>
             
             <IconButton 
-              title="Export notebook"
-              onClick={() => setShowExportDialog(true)}
-              disabled={!notebookId || isExporting}
+              title={isGuestMode ? "Sign up to export notebooks" : "Export notebook"}
+              onClick={() => isGuestMode ? setShowSaveModal(true) : setShowExportDialog(true)}
+              disabled={(!notebookId && !isGuestMode) || isExporting}
             >
               <Download className="h-4 w-4" />
             </IconButton>
@@ -309,6 +323,11 @@ export const NotebookHeader: React.FC<NotebookHeaderProps> = ({ onToggleSidebar 
           onExport={handleExport}
           notebookName={notebookName}
           isExporting={isExporting}
+        />
+        
+        <SaveProgressModal
+          isOpen={showSaveModal}
+          onClose={() => setShowSaveModal(false)}
         />
       </div>
     </div>

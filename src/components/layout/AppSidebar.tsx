@@ -37,7 +37,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ isOpen, onClose }) => {
   const [sections, setSections] = useState<SidebarSection[]>([
     { id: 'my-notebooks', title: 'My Notebooks', icon: FileText, isCollapsed: false, items: [], loading: true },
     { id: 'recent', title: 'Recent', icon: Clock, isCollapsed: false, items: [], loading: true },
-    { id: 'templates', title: 'Templates', icon: BookTemplate, isCollapsed: true, items: [] },
+    { id: 'examples', title: 'Examples', icon: BookTemplate, isCollapsed: true, items: [] },
     { id: 'shared', title: 'Shared with Me', icon: Share2, isCollapsed: true, items: [] }
   ]);
   const [searchQuery, setSearchQuery] = useState('');

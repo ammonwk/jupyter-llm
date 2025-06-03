@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
+import { useNotebookStore } from '../../stores/notebookStore';
 import { ButtonLoading } from '../ui/LoadingStates';
 
 export function SignupForm() {
@@ -10,6 +11,7 @@ export function SignupForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [validationError, setValidationError] = useState('');
   const { signup, isLoading, error, clearError } = useAuthStore();
+  const { isDirty, cells, setGuestMode, saveNotebook } = useNotebookStore();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,6 +30,19 @@ export function SignupForm() {
 
     try {
       await signup({ username, email, password });
+      
+      // Set guest mode to false after successful signup
+      setGuestMode(false);
+      
+      // If the user has made changes in guest mode, save the notebook
+      if (isDirty && cells.length > 0) {
+        try {
+          await saveNotebook();
+        } catch (saveError) {
+          console.error('Failed to save guest notebook after signup:', saveError);
+        }
+      }
+      
       navigate('/');
     } catch (error) {
       // Error is handled by the store

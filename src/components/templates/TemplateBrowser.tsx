@@ -125,7 +125,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
         {/* Header */}
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Template Library</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Examples Library</h2>
             <Button variant="secondary" onClick={onClose}>
               Close
             </Button>
@@ -137,7 +137,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search templates..."
+                placeholder="Search examples..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -176,7 +176,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
             <TemplateSkeleton />
           ) : templates.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-gray-500">No templates found.</p>
+              <p className="text-gray-500">No examples found.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -247,7 +247,7 @@ export const TemplateBrowser: React.FC<TemplateBrowserProps> = ({ onClose }) => 
                     className="w-full"
                     size="sm"
                   >
-                    Use Template
+                    Use Example
                   </Button>
                 </div>
               ))}
