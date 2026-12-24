@@ -2,13 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Satellyte - AI Workflow Platform</title>
-    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Satellyte</title>
+    <meta name="description" content="A notebook where some of the cells are prompts and the rest are Python, and each one can use what the others made." />
+    <link rel="canonical" href="https://satellyte.ammonkunzler.com/" />
+    <meta property="og:title" content="Satellyte" />
+    <meta property="og:description" content="A notebook where some of the cells are prompts and the rest are Python, and each one can use what the others made." />
+    <meta property="og:url" content="https://satellyte.ammonkunzler.com/" />
+    <meta property="og:image" content="https://satellyte.ammonkunzler.com/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/theme-init.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#9cc6dc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17202d" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Satellyte runs Python and talks to language models from this page, so it needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
