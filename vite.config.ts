@@ -1,24 +1,9 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
-// https://vite.dev/config/
-export default defineConfig(({ command }) => {
-  if (command === 'serve') {
-    // Return development config with proxy
-    return {
-      plugins: [react()],
-      base: '/',
-      server: {
-        proxy: {
-          '/api': 'http://localhost:8007',
-        }
-      }
-    }
-  } else {
-    // Return production config without proxy
-    return {
-      plugins: [react()],
-      base: '/',
-    }
-  }
-})
+export default defineConfig({
+  plugins: [react()],
+  server: { proxy: { '/api': 'http://localhost:6050' } },
+  worker: { format: 'es', rollupOptions: { output: { entryFileNames: 'assets/kernel.worker-[hash].js' } } },
+  build: { target: 'es2022', assetsInlineLimit: 0 },
+});
