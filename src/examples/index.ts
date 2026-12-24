@@ -11,7 +11,10 @@ export const EXAMPLES: Example[] = [
 ];
 
 /** Small ones, for showing on another page with `?embed=`. */
-const FIGURES: Example[] = [{ id: 'triage', title: 'Triage', load: () => import('./triage.json') }];
+const FIGURES: Example[] = [
+  { id: 'triage', title: 'Triage', load: () => import('./triage.json') },
+  { id: 'towns', title: 'Towns', load: () => import('./towns.json') },
+];
 
 export async function openExample(id: string): Promise<Notebook> {
   const example = [...EXAMPLES, ...FIGURES].find((one) => one.id === id) ?? EXAMPLES[0];

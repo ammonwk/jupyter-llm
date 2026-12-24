@@ -23,7 +23,7 @@ export function Grid({ columns, rows, total }: Table) {
   const numeric = columns.map((_, i) => rows.length > 0 && rows.every((row) => isNumber(row[i]) || row[i] === null));
   const kinds = columns.map((_, i) => (numeric[i] ? 'number' : isShort(rows.map((row) => row[i])) ? 'short' : ''));
   return (
-    <div className="grid" tabIndex={0} role="region" aria-label="Table">
+    <div className="grid" tabIndex={0} role="region" aria-label={`Table of ${columns.join(', ')}`}>
       <table>
         <thead><tr>{columns.map((column, i) => <th key={i} className={kinds[i]}>{column}</th>)}</tr></thead>
         <tbody>{rows.map((row, i) => <tr key={i}>{row.map((value, j) => <td key={j} className={kinds[j]}>{valueText(value)}</td>)}</tr>)}</tbody>

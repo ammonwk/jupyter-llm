@@ -88,6 +88,18 @@ waiting`,
     ],
   },
 
+  towns: {
+    title: 'Towns',
+    cells: [
+      python('towns', `towns = [
+    "Provo",
+    "Moab",
+    "Logan",
+]`),
+      prompt('todo', 'to_do', [{ source: 'What’s one thing worth doing in {{town}}, Utah? Ten words or less, no period.' }], { each: { item: 'town', list: 'towns' } }),
+    ],
+  },
+
   telephone: {
     title: 'Telephone',
     cells: [
@@ -111,9 +123,13 @@ waiting`,
         `from difflib import SequenceMatcher
 
 def alike(a, b):
-    return round(SequenceMatcher(None, a.lower().split(), b.lower().split()).ratio(), 2)
+    a, b = a.lower().split(), b.lower().split()
+    return round(SequenceMatcher(None, a, b).ratio(), 2)
 
-[{"went in": a, "came back": b, "same words": alike(a, b)} for a, b in zip(sayings, english)]`,
+[
+    {"went in": a, "came back": b, "same words": alike(a, b)}
+    for a, b in zip(sayings, english)
+]`,
       ),
     ],
   },

@@ -78,7 +78,7 @@ export default function Answers({ cell, look, asked, live, compare, old }: Props
 
   if (compare) {
     return (
-      <div className="grid compare" tabIndex={0} role="region" aria-label="Every version’s answers">
+      <div className="grid compare" tabIndex={0} role="region" aria-label={`Answers for every version of ${cell.name}`}>
         <table>
           <thead>
             <tr>
@@ -131,7 +131,7 @@ export default function Answers({ cell, look, asked, live, compare, old }: Props
   const kinds = columns.map((name) => (isShort(values.map((value) => (isRow(value) ? (value[name] ?? null) : value))) ? 'short' : ''));
   const wide = !isShort(questions.map(({ item }) => labelOf(item)));
   return (
-    <div className={`grid ${fields.length ? (wide ? 'grid-wide' : '') : 'grid-prose'}`} tabIndex={0} role="region" aria-label="Answers">
+    <div className={`grid ${fields.length ? (wide ? 'grid-wide' : '') : 'grid-prose'}`} tabIndex={0} role="region" aria-label={`Answers for ${cell.name}`}>
       <table>
         <thead>
           <tr>

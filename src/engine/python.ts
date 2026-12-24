@@ -203,6 +203,8 @@ export function readPython(source: string): Python {
         const last = ops.at(-1);
         kids.filter((kid) => kid.name === 'TypeDef' || (last && kid.from > last.from)).forEach((kid) => visit(kid, scope));
         if (last) kids.filter((kid) => kid.from < last.from && kid.name !== 'TypeDef').forEach((kid) => target(kid, scope));
+        // The parser gives up partway through `with a as (b, c):` and leaves the rest looking like this.
+        else if (kids[0].name === 'TupleExpression') target(kids[0], scope);
         return;
       }
       case 'UpdateStatement':

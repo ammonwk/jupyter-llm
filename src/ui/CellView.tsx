@@ -80,7 +80,7 @@ function StateLine({ id, look, live, result, children }: { id: string; look: Loo
   const python = useStore((state) => state.notebook.cells.find((cell) => cell.id === id)?.kind === 'python');
   let says: ReactNode = children;
   if (live?.state === 'queued') says = 'Waiting its turn';
-  else if (live) says = live.total ? `${live.done} of ${live.total}` : (python && doing) || 'Running';
+  else if (live) says = live.done < live.total ? `${live.done} of ${live.total}` : doing || (python ? 'Running' : 'Checking them');
   else if (look.status === 'stale') {
     const why = look.changed.length ? <>{look.changed.map((name, i) => <span key={name}>{i > 0 && ' and '}<b className="code">{name}</b></span>)} changed since this ran</> : look.waiting ? 'Something above this changed' : result?.at ? 'Changed since it ran' : 'Hasn’t run here yet';
     says = <>{why}. <button className="link" onClick={() => void run([id])}>Run it</button></>;
@@ -149,20 +149,22 @@ function Each({ cell, look }: { cell: PromptCell; look: Look }) {
 function Versions({ cell, asked }: { cell: PromptCell; asked: Asked[] }) {
   if (cell.versions.length < 2) return null;
   return (
-    <div className="versions" role="tablist" aria-label="Versions of this prompt">
-      {asked.map((one) => {
-        const { id } = one.version;
-        return (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={id === versionOf(cell).id}
-            onClick={() => setCell<PromptCell>(cell.id, (now) => ({ ...now, chosen: id }))}
-          >
-            <b>{letter(cell, id)}</b> {scoreText(one) && <span>{scoreText(one)}</span>}
-          </button>
-        );
-      })}
+    <div className="versions">
+      <div role="tablist" aria-label={`Versions of ${cell.name}`}>
+        {asked.map((one) => {
+          const { id } = one.version;
+          return (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={id === versionOf(cell).id}
+              onClick={() => setCell<PromptCell>(cell.id, (now) => ({ ...now, chosen: id }))}
+            >
+              <b>{letter(cell, id)}</b> {scoreText(one) && <span>{scoreText(one)}</span>}
+            </button>
+          );
+        })}
+      </div>
       {cell.versions.length < 6 && <button className="versions-add" aria-label="Add a version" title="Add a version" onClick={() => addVersion(cell.id)}>+</button>}
     </div>
   );

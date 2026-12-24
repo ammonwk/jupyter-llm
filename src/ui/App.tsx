@@ -76,7 +76,6 @@ function useFrame() {
   useEffect(() => {
     if (!embedded || window.parent === window) return;
     const root = document.documentElement;
-    root.classList.add('embedded');
     const observer = new ResizeObserver(() => window.parent.postMessage({ satellyte: Math.ceil(document.getElementById('root')!.getBoundingClientRect().height) }, '*'));
     observer.observe(document.getElementById('root')!);
     const onMessage = ({ data, source }: MessageEvent<{ theme?: string }>) => {
@@ -124,7 +123,7 @@ export default function App() {
       {!embedded && <TopBar />}
       {notebook.id && (
         <main className="page" ref={page}>
-          {!embedded && <h1><input aria-label="Title" value={notebook.title} placeholder="Untitled" onChange={(event) => setTitle(event.target.value)} /></h1>}
+          {embedded ? <h1 className="visually-hidden">{notebook.title}</h1> : <h1><input aria-label="Title" value={notebook.title} placeholder="Untitled" onChange={(event) => setTitle(event.target.value)} /></h1>}
           <Wires page={page} looks={looks} live={live} colors={colors} selected={selected} />
           {notebook.cells.map((cell, at) => (
             <Fragment key={cell.id}>
