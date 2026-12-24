@@ -327,7 +327,9 @@ def names(source):
 
 def library(size=5):
     """The standard library's own files, and also a few statements at a time, which is closer to what a cell looks like."""
-    for path in sorted(pathlib.Path(ast.__file__).parent.glob("*.py")):
+    lib = pathlib.Path(ast.__file__).parent
+    packages = ("asyncio", "collections", "concurrent/futures", "email", "http", "importlib", "json", "logging", "unittest", "urllib", "xml/etree")
+    for path in sorted([*lib.glob("*.py"), *[file for name in packages for file in (lib / name).glob("*.py")]]):
         source = path.read_text()
         # Lazy imports are newer than Pyodide, and our parser takes the t in t"..." for a name.
         if "\nlazy " in source or re.search(r"""\bt["']""", source):

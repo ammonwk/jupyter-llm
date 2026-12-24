@@ -23,8 +23,8 @@ const session = (async () => {
   status('Starting Python');
   const { loadPyodide } = (await import(/* @vite-ignore */ `${PYODIDE}pyodide.mjs`)) as { loadPyodide: typeof Load };
   const pyodide = await loadPyodide({ indexURL: PYODIDE });
-  const font = fetch(new URL(chartFont, self.location.origin)).then((response) => response.arrayBuffer());
-  const started = startSession(pyodide, runtime, status, font.then((bytes) => new Uint8Array(bytes)));
+  const font = fetch(new URL(chartFont, self.location.origin)).then(async (response) => (response.ok ? new Uint8Array(await response.arrayBuffer()) : null));
+  const started = startSession(pyodide, runtime, status, font.catch(() => null));
   status('');
   return started;
 })();

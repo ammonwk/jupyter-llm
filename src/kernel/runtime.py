@@ -42,7 +42,6 @@ savefig.facecolor: faf5e9
 axes.facecolor: faf5e9
 figure.dpi: 110
 figure.figsize: 7, 4
-font.family: Recursive, DejaVu Sans
 font.size: 11
 text.color: 1f1c22
 axes.labelcolor: 1f1c22
@@ -259,6 +258,7 @@ def style():
         import matplotlib.font_manager
 
         matplotlib.font_manager.fontManager.addfont(str(font))
+        matplotlib.rcParams["font.family"] = ["Recursive", "DejaVu Sans"]
         styled = True
 
 

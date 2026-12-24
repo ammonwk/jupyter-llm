@@ -14,7 +14,7 @@ type Python = {
 };
 
 /** The same for the worker in the browser and the tests in Node. */
-export function startSession(pyodide: PyodideInterface, runtime: string, onStatus: (doing: string) => void, chartFont?: Promise<Uint8Array>) {
+export function startSession(pyodide: PyodideInterface, runtime: string, onStatus: (doing: string) => void, chartFont?: Promise<Uint8Array | null>) {
   const module = pyodide.toPy({ __name__: 'satellyte' });
   pyodide.runPython(runtime, { globals: module, filename: 'satellyte.py' });
   const python = Object.fromEntries(['missing', 'run', 'check'].map((name) => [name, module.get(name)])) as unknown as Python;
@@ -24,7 +24,8 @@ export function startSession(pyodide: PyodideInterface, runtime: string, onStatu
     const wanted = () => python.missing(source, here).toJs();
     if (!wanted().length) return;
     onStatus(`Getting ${wanted().join(', ')}`);
-    if (chartFont) pyodide.FS.writeFile('/tmp/chart.ttf', await chartFont);
+    const font = await chartFont;
+    if (font) pyodide.FS.writeFile('/tmp/chart.ttf', font);
     await pyodide.loadPackagesFromImports(source, { messageCallback: () => {} });
     const rest = wanted();
     if (!rest.length) return;
