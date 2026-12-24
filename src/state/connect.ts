@@ -8,14 +8,23 @@ const VERIFIER = 'satellyte.verifier';
  * notebook can get to either place: Python is in a worker, and workers can't see page storage.
  */
 export function savedConnection(): Connection {
-  const saved = sessionStorage.getItem(KEEP) ?? localStorage.getItem(KEEP);
-  return saved ? (JSON.parse(saved) as Connection) : { kind: 'free' };
+  try {
+    const saved = sessionStorage.getItem(KEEP) ?? localStorage.getItem(KEEP);
+    if (saved) return JSON.parse(saved) as Connection;
+  } catch {
+    // Storage is blocked, so there's nothing saved.
+  }
+  return { kind: 'free' };
 }
 
 export function saveConnection(connection: Connection, remember: boolean) {
-  sessionStorage.removeItem(KEEP);
-  localStorage.removeItem(KEEP);
-  if (connection.kind !== 'free') (remember ? localStorage : sessionStorage).setItem(KEEP, JSON.stringify(connection));
+  try {
+    sessionStorage.removeItem(KEEP);
+    localStorage.removeItem(KEEP);
+    if (connection.kind !== 'free') (remember ? localStorage : sessionStorage).setItem(KEEP, JSON.stringify(connection));
+  } catch {
+    // Storage is blocked. It still works until the page closes.
+  }
 }
 
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
@@ -40,8 +49,8 @@ export async function signIn(remember: boolean) {
 /** Trades the code for a key. Null if this isn't somebody coming back. */
 export async function finishSignIn(): Promise<Connection | null> {
   const code = new URLSearchParams(location.search).get('code');
-  const saved = sessionStorage.getItem(VERIFIER);
-  if (!code || !saved) return null;
+  const saved = code && sessionStorage.getItem(VERIFIER);
+  if (!saved) return null;
   const { verifier, remember, back } = JSON.parse(saved) as { verifier: string; remember: boolean; back: string };
   sessionStorage.removeItem(VERIFIER);
   history.replaceState(null, '', `/${back}`);

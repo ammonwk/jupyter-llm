@@ -168,6 +168,20 @@ test('scores every version, and only what changed', async () => {
   assert.deepEqual(Object.values(get().scores[key]).sort(), [0, 1, 1, 1]);
 });
 
+test('Python that only looks like it needs something from below still runs', async () => {
+  const { runner, status } = setUp([python('a', 'for t in [1, 2]:\n  pass\nlast = t'), python('b', 't = 5\nlast')]);
+  await runner.run(['a', 'b']);
+  assert.deepEqual(status(), { a: 'fresh', b: 'fresh' });
+});
+
+test('changing a cell doesn’t matter to one that only uses its imports', async () => {
+  const { runner, status, edit } = setUp([python('a', 'import math\nn = 1'), python('b', 'm = math.floor(2.5)')]);
+  await runner.run(['b']);
+  edit('a', 'import math\nn = 2');
+  await runner.run(['a']);
+  assert.deepEqual(status(), { a: 'fresh', b: 'fresh' });
+});
+
 test('says what’s wrong before running', () => {
   const problem = (...cells: Cell[]) => look({ id: '', title: '', cells, results: {}, answers: {}, scores: {}, edited: 0 }).get(cells[0].id)!.problem;
   assert.equal(problem(prompt('p', 'x', 'About {{nobody}}')), 'Nothing above is called nobody.');

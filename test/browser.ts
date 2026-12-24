@@ -170,6 +170,10 @@ describe('in the browser', { concurrency: 6 }, () => {
     await page.getByRole('button', { name: /Copy a link/ }).click();
     await page.getByText('Copied').waitFor();
     const link = await page.evaluate(() => navigator.clipboard.readText());
+    await page.evaluate((hash) => (location.hash = hash), '#telephone');
+    await cell('swahili').waitFor();
+    await page.evaluate((hash) => (location.hash = hash), new URL(link).hash);
+    await cell('routes').waitFor();
     const other = await visit(link.slice(HOME.length));
     assert.equal(await other.page.getByRole('textbox', { name: 'Title' }).inputValue(), 'My shop');
     assert.deepEqual(await other.status(), FRESH);

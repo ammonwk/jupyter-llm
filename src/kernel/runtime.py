@@ -104,6 +104,8 @@ def plain(value):
 
 def describe(value):
     about = {"type": type(value).__name__}
+    if isinstance(value, types.ModuleType):  # The same module, however much the cell that imported it changes.
+        return {**about, "digest": "module " + value.__name__}
     try:
         text = json.dumps(plain(value), ensure_ascii=False)
     except (TypeError, ValueError, RecursionError):

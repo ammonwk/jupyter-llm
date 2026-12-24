@@ -92,7 +92,8 @@ const PAGE = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  // Nothing from anywhere else, or an answer with a picture in it could send your notebook out in the address.
+  "img-src 'self' data: blob:",
   "font-src 'self'",
   "worker-src 'self'",
   "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",

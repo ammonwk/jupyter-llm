@@ -29,6 +29,8 @@ export type Look = {
   used: Record<string, string>;
   /** Why it can't run at all, in a sentence. */
   problem?: string;
+  /** Names it asks for that only turn up further down. For Python that's a guess until it runs. */
+  below: string[];
   /** Why it's stale: the names that aren't what they were last time. */
   changed: string[];
   /** Any of what it uses is itself out of date. */
@@ -61,6 +63,7 @@ export function questionsFor(cell: PromptCell, version: Version, scope: Map<stri
   if (!cell.each) return [ask()];
   const list = scope.get(cell.each.list)?.value;
   if (!list) throw new Error(cell.each.list ? `Nothing above is called ${cell.each.list}.` : 'Pick a list to go through.');
+  if (list.type === 'too big') throw new Error(`${cell.each.list} is too big to go through.`);
   if (!Array.isArray(list.json)) throw new Error(`${cell.each.list} is a ${list.type}, and this needs a list.`);
   return list.json.map(ask);
 }
@@ -100,13 +103,12 @@ export function look({ cells, results, answers }: Notebook): Map<string, Look> {
       if (!known.fresh) waiting = true;
     }
 
-    const mine: Look = { status: 'new', uses, makes: makesOf(cell), fingerprint: '', used, changed: [], waiting, questions: [], scope: new Map(scope) };
+    const mine: Look = { status: 'new', uses, makes: makesOf(cell), fingerprint: '', used, changed: [], waiting, below: [], questions: [], scope: new Map(scope) };
     looks.set(cell.id, mine);
 
     const absent = wants.find((name) => !scope.has(name));
-    const below = (name: string) => cells.slice(at + 1).some((other) => makesOf(other).includes(name));
-    if (absent && below(absent)) mine.problem = `${absent} comes from a cell further down. Move that one above this.`;
-    else if (cell.kind !== 'python' && absent !== undefined) mine.problem = absent ? `Nothing above is called ${absent}.` : 'Pick a list to go through.';
+    mine.below = wants.filter((name) => name && !scope.has(name) && cells.slice(at + 1).some((other) => makesOf(other).includes(name)));
+    if (cell.kind !== 'python' && absent !== undefined) mine.problem = mine.below.includes(absent) ? `${absent} comes from a cell further down. Move that one above this.` : absent ? `Nothing above is called ${absent}.` : 'Pick a list to go through.';
 
     let value: Value | null = null;
     if (cell.kind === 'text') {

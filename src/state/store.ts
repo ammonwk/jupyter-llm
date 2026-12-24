@@ -353,6 +353,14 @@ export async function start() {
   } catch (error) {
     update({ note: { text: (error as Error).message } });
   }
+  await openAddress();
+  // Pasting a link into a tab that's already here doesn't load the page again.
+  addEventListener('hashchange', () => void openAddress());
+  update({ ready: true, shelved: await shelf.list() });
+}
+
+/** Whatever the address says to open: a whole notebook in a link, one that's saved here, or an example. */
+async function openAddress() {
   const linked = await fromLink(location.href).catch(() => (update({ note: { text: 'That link got cut off somewhere, so it won’t open.' } }), null));
   if (linked) {
     open(linked);
@@ -362,5 +370,4 @@ export async function start() {
     await openSaved(location.hash.slice(1));
     if (!state.notebook.id) await openSaved(EXAMPLES[0].id);
   }
-  update({ ready: true, shelved: await shelf.list() });
 }

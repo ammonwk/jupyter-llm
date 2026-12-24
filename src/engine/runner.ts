@@ -178,7 +178,8 @@ export function createRunner({ get, set, python: py, ask, onLive, onConnect, atO
       at: Date.now(),
     };
     save(cell.id, result);
-    if (value) await score(cell.id);
+    // The answers are good either way. If the check itself is broken, the cell says so.
+    if (value) await score(cell.id).catch(() => null);
   }
 
   /** Runs the check on every version that has all its answers. Says what's wrong with the check, if anything. */

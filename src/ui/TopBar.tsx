@@ -9,7 +9,11 @@ function toggleSky() {
   const root = document.documentElement;
   const next = root.dataset.theme === 'night' ? 'day' : 'night';
   root.dataset.theme = next;
-  localStorage.setItem('sky', next);
+  try {
+    localStorage.setItem('sky', next);
+  } catch {
+    // Storage is blocked. The choice still holds for this visit.
+  }
 }
 
 function Shelf({ close }: { close: () => void }) {

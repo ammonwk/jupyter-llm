@@ -8,7 +8,10 @@ export function Words({ children }: { children: string }) {
   return (
     <Markdown
       remarkPlugins={[gfm]}
-      components={{ a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer">{children}</a> }}
+      components={{
+        a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
+        img: ({ src, alt }) => (typeof src === 'string' && src.startsWith('data:') ? <img src={src} alt={alt} /> : <a href={String(src)} target="_blank" rel="noreferrer">{alt || 'Picture'}</a>),
+      }}
     >
       {children}
     </Markdown>

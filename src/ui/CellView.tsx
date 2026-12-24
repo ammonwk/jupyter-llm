@@ -206,10 +206,10 @@ function PromptView({ cell, look, live, result, colors }: Props<PromptCell>) {
   // Scores follow the check as it's typed, once it stops changing.
   const { check } = cell;
   useEffect(() => {
-    if (!check.trim() || !mine.answers.some(Boolean) || mine.scores.every((one) => one !== undefined)) return;
+    if (live || !check.trim() || !mine.answers.some(Boolean) || mine.scores.every((one) => one !== undefined)) return;
     const wait = setTimeout(() => void score(cell.id), 700);
     return () => clearTimeout(wait);
-  }, [check, cell.id, mine]);
+  }, [check, cell.id, mine, live]);
 
   const unasked = asked.some(({ questions, answers: got }) => questions.length > got.filter(Boolean).length);
   return (
@@ -289,6 +289,7 @@ function PythonView({ cell, look, live, result, colors }: Props<PythonCell>) {
   const line = failed ? (result.outputs.find((output) => output.kind === 'error')?.line ?? null) : null;
   const outputs = live?.state === 'running' ? live.outputs : (result?.outputs ?? []);
   const makes = makesNames(cell, look);
+  const lost = failed && look.below.find((name) => result.outputs.some((output) => output.kind === 'error' && output.name === 'NameError' && output.message.includes(`'${name}'`)));
   return (
     <>
       <div className="paper">
@@ -305,7 +306,7 @@ function PythonView({ cell, look, live, result, colors }: Props<PythonCell>) {
         </div>
       )}
       <div className="under">
-        {look.problem && !live && <p className="state">{look.problem}</p>}
+        {lost && !live && <p className="state">{lost} comes from a cell further down. Move that one above this.</p>}
         <StateLine id={cell.id} look={look} live={live} result={result}>{look.status === 'fresh' && result && `Ran in ${seconds(result.ms)}`}</StateLine>
       </div>
     </>
@@ -382,7 +383,7 @@ function CellView({ cell, look, live, result, colors }: Props<Cell>) {
 /** Looks are made new on every keystroke, so this goes by what's in them. */
 const sameLook = (a: Look, b: Look) =>
   a === b ||
-  (a.status === b.status && a.fingerprint === b.fingerprint && a.problem === b.problem && a.waiting === b.waiting && String(a.changed) === String(b.changed) && String(a.makes) === String(b.makes) &&
+  (a.status === b.status && a.fingerprint === b.fingerprint && a.problem === b.problem && String(a.below) === String(b.below) && a.waiting === b.waiting && String(a.changed) === String(b.changed) && String(a.makes) === String(b.makes) &&
     a.scope.size === b.scope.size && [...a.scope].every(([name, known]) => { const other = b.scope.get(name); return other && other.value?.hash === known.value?.hash && other.cell === known.cell && other.fresh === known.fresh; }));
 
 export default memo(CellView, (a, b) => a.cell === b.cell && a.live === b.live && a.result === b.result && String([...a.colors]) === String([...b.colors]) && sameLook(a.look, b.look));
